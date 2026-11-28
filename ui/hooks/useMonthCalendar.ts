@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { monthRangeISO, useBookingsLive } from "./useBookingsLive";
 
 import type { createClient } from "../../api/client";
 import type { CalendarDay } from "../../api/types";
@@ -60,6 +61,19 @@ export function useMonthCalendar(api: Api, selectedDate: string) {
         if (id === requestId.current) setLoading(false);
       });
   }, [view.year, view.month]);
+
+  // Coordination id: bookings_realtime_v1 - "x/45 pax" badges follow new,
+  // edited and cancelled bookings live.
+  const [liveTick, setLiveTick] = useState(0);
+  const range = monthRangeISO(view.year, view.month);
+  useBookingsLive(range.from, range.to, () => setLiveTick((t) => t + 1));
+  useEffect(() => {
+    if (liveTick === 0) return;
+    const id = ++requestId.current;
+    void apiRef.current.calendar.getMonth({ year: view.year, month: view.month }).then((res) => {
+      if (id === requestId.current && res.success) setDays((res as { data?: CalendarDay[] }).data ?? []);
+    });
+  }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPrevMonth = useCallback(() => setView(prevMonth), []);
   const onNextMonth = useCallback(() => setView(nextMonth), []);

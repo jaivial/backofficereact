@@ -18,6 +18,7 @@ import { useErrorToast } from "../../../ui/feedback/useErrorToast";
 import { formatArrozShort, formatHHMM } from "../../../ui/lib/format";
 import { downloadReservationsPDF } from "../../../ui/lib/reservationsPdf";
 import { HourOverCapacityAlert } from "../../../ui/widgets/HourFullWarning/HourOverCapacityAlert";
+import { monthRangeISO, useBookingsLive } from "../../../ui/hooks/useBookingsLive";
 import logoUrl from "../../../ui/assets/logopdf.webp";
 import { MonthCalendar } from "../../../ui/widgets/MonthCalendar";
 import { DonutOccupancy } from "../../../ui/widgets/DonutOccupancy";
@@ -653,6 +654,19 @@ export default function Page() {
     void loadSummary(date);
     void loadSpecialDate(date);
   }, [count, data, date, dir, loadBookings, loadMonth, loadSpecialDate, loadSummary, page, q, session, sort, status, view]);
+
+  // Coordination id: bookings_realtime_v1 - calendar day counters, the
+  // occupancy donut and the list refetch live when any booking of the visible
+  // month (or the selected date) changes, without a reload.
+  const liveRange = useMemo(() => {
+    const m = monthRangeISO(view.year, view.month);
+    return { from: date && date < m.from ? date : m.from, to: date && date > m.to ? date : m.to };
+  }, [date, view.month, view.year]);
+  useBookingsLive(liveRange.from, liveRange.to, () => {
+    void loadMonth(view.year, view.month);
+    void loadSummary(date);
+    void loadBookings({ date, status, q, sort, dir, page, count });
+  }, Boolean(session));
 
   // Deep link from the POS salon map: /app/reservas?date=...&edit=<bookingId>
   // opens that booking in the regular editor. Coordination id: pos_salon_map_popover_v1
