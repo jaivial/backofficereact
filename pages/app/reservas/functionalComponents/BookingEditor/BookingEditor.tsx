@@ -948,6 +948,7 @@ export function BookingEditor({
             </div>
             <div className="bo-field bo-field--inline bo-bookingField bo-bookingField--time" data-slot="booking-editor-time">
               <div className="bo-label" style={{ textAlign: "left" }} data-slot="bookingEditor-label">Hora</div>
+              <div className="bo-hourFullTimeCol" data-slot="booking-editor-time-col">
               <TimePicker
                 value={draft.reservation_time}
                 onChange={onTimePicked}
@@ -962,6 +963,7 @@ export function BookingEditor({
                   </span>
                 </div>
               ) : null}
+              </div>
             </div>
             <HourFullWarningModal
               check={hourFullPrompt}

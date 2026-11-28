@@ -13,6 +13,13 @@ import { Modal } from "../../../../../../ui/overlays/Modal";
 
 const MIN_TERM = 2;
 
+// Library rows often store the title again as description: show it only when it adds something.
+function extraDescription(item: DishCatalogItem): string {
+  const norm = (v: string) => v.trim().replace(/[.\s]+$/, "").toLowerCase();
+  const desc = String(item.description || "");
+  return desc.trim() && norm(desc) !== norm(item.title) ? desc : "";
+}
+
 export function DishLibraryModal({
   open,
   sectionLabel,
@@ -126,7 +133,7 @@ export function DishLibraryModal({
                 )}
                 <span className="bo-dishLibraryItemText" data-slot="dishLibrary-itemText">
                   <span className="bo-dishLibraryItemTitle" data-slot="dishLibrary-itemTitle">{item.title}</span>
-                  {item.description ? <span className="bo-dishLibraryItemDesc" data-slot="dishLibrary-itemDesc">{item.description}</span> : null}
+                  {extraDescription(item) ? <span className="bo-dishLibraryItemDesc" data-slot="dishLibrary-itemDesc">{extraDescription(item)}</span> : null}
                 </span>
                 <span className="bo-dishLibraryItemAdd" data-slot="dishLibrary-itemAdd"><Plus size={14} aria-hidden="true" /> Añadir</span>
               </button>

@@ -312,7 +312,7 @@
   font-size: 13px;
   line-height: 1.4;
   text-align: left;
-  max-width: 340px;
+  max-width: 300px;
 }
 
 .bo-hourFullInlineWarn svg {
@@ -349,7 +349,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Stacked full-width actions: the long "Continuar igualmente..." label never
+   leaves the two buttons on uneven rows. */
 .bo-hourFullActions {
-  flex-wrap: wrap;
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+
+.bo-hourFullActions .bo-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Picker + warning stacked: the warning sits right below the time picker. */
+.bo-hourFullTimeCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 
