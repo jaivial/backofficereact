@@ -20,7 +20,7 @@ import { MonthCalendarDatePicker } from "../../../../../ui/widgets/MonthCalendar
 import { useMonthCalendar } from "../../../../../ui/hooks/useMonthCalendar";
 import { TimePicker } from "../../../../../ui/inputs/TimePicker";
 // Coordination id: hour_full_warning_v1
-import { checkHourFull, useHourSplitDay, type HourFullCheck } from "../../../../../ui/widgets/HourFullWarning/hourFullWarning";
+import { checkHourFull, useHourSplitDay, withoutOwnBooking, type HourFullCheck } from "../../../../../ui/widgets/HourFullWarning/hourFullWarning";
 import { HourFullWarningModal } from "../../../../../ui/widgets/HourFullWarning/HourFullWarningModal";
 import { AutoGrowTextarea } from "../../../../../ui/inputs/AutoGrowTextarea";
 import { Select } from "../../../../../ui/inputs/Select";
@@ -181,6 +181,7 @@ export function BookingEditor({
   showEventToggle = false,
   showDocumentsSection = false,
   showHourFullWarning = false,
+  hourFullExcludeInitial = false,
 }: {
   api: API;
   initial: BookingEditorDraft;
@@ -202,6 +203,8 @@ export function BookingEditor({
   showDocumentsSection?: boolean;
   /** Warns when the picked time is near a full "reparto por hora" slot (only /app/reservas/anadir). hour_full_warning_v1 */
   showHourFullWarning?: boolean;
+  /** Edit modal: the booking being edited does not count against its own slot. hour_split_realtime_v1 */
+  hourFullExcludeInitial?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
   const [draft, setDraft] = useState<BookingEditorDraft>(() => ({ extras: [], ...initial }));
@@ -263,7 +266,14 @@ export function BookingEditor({
   // Coordination id: hour_full_warning_v1 - reparto por hora of the picked date
   // (day override > global). Picking a time within 15 min of a full slot opens
   // the warning; "Continuar" keeps it and flags the time picker in orange.
-  const hourSplitDay = useHourSplitDay(api, draft.reservation_date, showHourFullWarning);
+  const hourSplitLive = useHourSplitDay(api, draft.reservation_date, showHourFullWarning);
+  const hourSplitDay = useMemo(
+    () =>
+      hourFullExcludeInitial
+        ? withoutOwnBooking(hourSplitLive, { date: initial.reservation_date, time: initial.reservation_time, pax: Number(initial.party_size) || 0 })
+        : hourSplitLive,
+    [hourFullExcludeInitial, hourSplitLive, initial.party_size, initial.reservation_date, initial.reservation_time],
+  );
   const [hourFullPrompt, setHourFullPrompt] = useState<HourFullCheck | null>(null);
   const hourFullCurrent = useMemo(
     () => (showHourFullWarning ? checkHourFull(draft.reservation_time, hourSplitDay) : null),

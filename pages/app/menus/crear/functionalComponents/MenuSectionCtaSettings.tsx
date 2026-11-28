@@ -23,10 +23,13 @@ export function MenuSectionCtaSettings({
   menuId,
   sections,
   onSectionCtaSaved,
+  onSaveState,
 }: {
   menuId: number | null;
   sections: EditorSection[];
   onSectionCtaSaved: (sectionId: number, cta: MenuSectionCta) => void;
+  /** menu_config_save_toast_v1: drives the editor AutosaveToast. */
+  onSaveState?: (state: "saving" | "saved" | "error") => void;
 }) {
   const api = useMemo(() => createClient({ baseUrl: "" }), []);
   const { pushToast } = useToasts();
@@ -40,9 +43,11 @@ export function MenuSectionCtaSettings({
 
   const save = async (sectionId: number, next: MenuSectionCta) => {
     setSavingId(sectionId);
+    onSaveState?.("saving");
     try {
       const res = await api.menus.gruposV2.putSectionCta(menuId, sectionId, next);
       if (!res.success) {
+        onSaveState?.("error");
         pushToast({ kind: "error", title: "Error", message: res.message || "No se pudo guardar el botón" });
         return;
       }
@@ -52,8 +57,10 @@ export function MenuSectionCtaSettings({
         delete copy[sectionId];
         return copy;
       });
-      pushToast({ kind: "success", title: next.enabled ? "Botón guardado" : "Botón desactivado" });
+      if (onSaveState) onSaveState("saved");
+      else pushToast({ kind: "success", title: next.enabled ? "Botón guardado" : "Botón desactivado" });
     } catch {
+      onSaveState?.("error");
       pushToast({ kind: "error", title: "Error", message: "Error de conexión" });
     } finally {
       setSavingId(null);

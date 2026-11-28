@@ -17,6 +17,7 @@ import { useGlobalSocketTopic } from "../../../ui/realtime/GlobalSocketProvider"
 import { useErrorToast } from "../../../ui/feedback/useErrorToast";
 import { formatArrozShort, formatHHMM } from "../../../ui/lib/format";
 import { downloadReservationsPDF } from "../../../ui/lib/reservationsPdf";
+import { HourOverCapacityAlert } from "../../../ui/widgets/HourFullWarning/HourOverCapacityAlert";
 import logoUrl from "../../../ui/assets/logopdf.webp";
 import { MonthCalendar } from "../../../ui/widgets/MonthCalendar";
 import { DonutOccupancy } from "../../../ui/widgets/DonutOccupancy";
@@ -953,6 +954,8 @@ export default function Page() {
                           className={specialDate?.is_active ? undefined : "bo-btn--downloadRight"}
                         />
                       </div>
+                      {/* Coordination id: hour_split_realtime_v1 */}
+                      <HourOverCapacityAlert api={api} date={date} />
                       {displayMode === "tabla" ? (
                         <div className="bo-tableWrap" style={{ marginTop: 10 }} data-slot="reservas-tableWrap">
                           <div className="bo-tableScroll" data-slot="reservas-tableScroll">
@@ -1062,7 +1065,7 @@ export default function Page() {
         <ModalHeader title="Editar reserva" onClose={closeEdit} />
         <div style={{ marginTop: 10, flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }} data-slot="reservas-modalOutline-edit">
           {edit.booking && editInitial ? (
-            <BookingEditor api={api} initial={editInitial} busy={busy} submitLabel="Guardar" onSubmit={submitEdit} onCancel={closeEdit} stickyFooter footerContainerRef={editFooterRef} floors={floors} />
+            <BookingEditor api={api} initial={editInitial} busy={busy} submitLabel="Guardar" onSubmit={submitEdit} onCancel={closeEdit} stickyFooter footerContainerRef={editFooterRef} floors={floors} showHourFullWarning hourFullExcludeInitial />
           ) : <InlineAlert kind="info" title="Cargando" message="Preparando editor..." />}
         </div>
         <div ref={editFooterRef} data-slot="reservas-edit-footer" />

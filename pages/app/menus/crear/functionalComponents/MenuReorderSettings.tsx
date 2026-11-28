@@ -15,7 +15,12 @@ export const DEFAULT_MENU_REORDER_SETTINGS: MenuReorderSettingsValue = {
   dishes_reorder_enabled: true,
 };
 
-export function useMenuReorderSettings(menuId: number | null, initial?: MenuReorderSettingsValue | null) {
+export function useMenuReorderSettings(
+  menuId: number | null,
+  initial?: MenuReorderSettingsValue | null,
+  /** menu_config_save_toast_v1: drives the editor AutosaveToast. */
+  onSaveState?: (state: "saving" | "saved" | "error") => void,
+) {
   const api = useMemo(() => createClient({ baseUrl: "" }), []);
   const { pushToast } = useToasts();
   const [settings, setSettings] = useState<MenuReorderSettingsValue>({ ...DEFAULT_MENU_REORDER_SETTINGS, ...(initial || {}) });
@@ -31,22 +36,26 @@ export function useMenuReorderSettings(menuId: number | null, initial?: MenuReor
       const previous = settings;
       setSettings((cur) => ({ ...cur, [key]: value }));
       setBusyKey(key);
+      onSaveState?.("saving");
       try {
         const res = await api.menus.gruposV2.putReorderSettings(menuId, { [key]: value });
         if (!res.success) {
           setSettings(previous);
+          onSaveState?.("error");
           pushToast({ kind: "error", title: "Error", message: res.message || "No se pudo guardar el ajuste" });
           return;
         }
         setSettings(res.reorder_settings);
+        onSaveState?.("saved");
       } catch {
         setSettings(previous);
+        onSaveState?.("error");
         pushToast({ kind: "error", title: "Error", message: "Error de conexión" });
       } finally {
         setBusyKey(null);
       }
     },
-    [api, menuId, pushToast, settings],
+    [api, menuId, onSaveState, pushToast, settings],
   );
 
   return { settings, update, busyKey };

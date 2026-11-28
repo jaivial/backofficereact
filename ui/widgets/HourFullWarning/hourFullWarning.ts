@@ -61,25 +61,67 @@ export function checkHourFull(time: string, cfg: HourSplitConfig | null | undefi
   return { nearestHour: nearest.hour, percentage: nearest.percentage, suggestions };
 }
 
-/** Effective reparto-por-hora data for one date (null while loading / on error). */
+/** Effective reparto-por-hora data for one date, live (null while loading / on error).
+ *  Coordination id: hour_split_realtime_v1 - REST streaming (SSE) from
+ *  GET /api/admin/config/hour-split/stream; the plain GET is the first paint and
+ *  the fallback when EventSource is unavailable. */
 export function useHourSplitDay(api: API, date: string, enabled: boolean): HourSplitConfig | null {
   const [cfg, setCfg] = useState<HourSplitConfig | null>(null);
   useEffect(() => {
     setCfg(null);
     if (!enabled || !/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return;
-    if (!api.config?.getHourSplit) return;
     let cancelled = false;
-    api.config
-      .getHourSplit(date)
-      .then((res) => {
-        if (cancelled || !res.success) return;
-        setCfg(res as unknown as HourSplitConfig);
-      })
-      .catch(() => undefined);
+    if (api.config?.getHourSplit) {
+      api.config
+        .getHourSplit(date)
+        .then((res) => {
+          if (cancelled || !res.success) return;
+          setCfg((cur) => cur ?? (res as unknown as HourSplitConfig));
+        })
+        .catch(() => undefined);
+    }
+    let source: EventSource | null = null;
+    if (typeof window !== "undefined" && typeof window.EventSource === "function") {
+      source = new EventSource(`/api/admin/config/hour-split/stream?date=${encodeURIComponent(date)}`, { withCredentials: true });
+      source.addEventListener("hour_split", (ev) => {
+        if (cancelled) return;
+        try {
+          const next = JSON.parse((ev as MessageEvent).data) as HourSplitConfig & { success?: boolean };
+          if (next && next.success !== false) setCfg(next);
+        } catch {
+          /* malformed frame: keep the last good snapshot */
+        }
+      });
+    }
     return () => {
       cancelled = true;
+      source?.close();
     };
   }, [api, date, enabled]);
   return cfg;
+}
+
+/** Hours whose bookings exceed their reparto capacity (strictly above 100 %). */
+export function hoursOverCapacity(cfg: HourSplitConfig | null | undefined): Array<{ hour: string; percentage: number; booked: number; capacity: number }> {
+  if (!cfg || !cfg.enabled) return [];
+  const out: Array<{ hour: string; percentage: number; booked: number; capacity: number }> = [];
+  for (const hour of cfg.activeHours || []) {
+    const capacity = Number(cfg.hourlyCapacities?.[hour] ?? 0);
+    const booked = Number(cfg.bookingsByHour?.[hour] ?? 0);
+    if (booked <= 0) continue;
+    if (capacity > 0 ? booked > capacity : true) {
+      out.push({ hour, booked, capacity, percentage: capacity > 0 ? Math.round((booked / capacity) * 100) : 100 });
+    }
+  }
+  return out;
+}
+
+/** Edit mode: the booking being edited must not count against its own slot. */
+export function withoutOwnBooking(cfg: HourSplitConfig | null, own: { date: string; time: string; pax: number } | null): HourSplitConfig | null {
+  if (!cfg || !own || cfg.date !== own.date) return cfg;
+  const hour = String(own.time || "").slice(0, 5);
+  const booked = Number(cfg.bookingsByHour?.[hour] ?? 0);
+  if (!hour || booked <= 0) return cfg;
+  return { ...cfg, bookingsByHour: { ...cfg.bookingsByHour, [hour]: Math.max(0, booked - Math.max(0, Number(own.pax) || 0)) } };
 }
 

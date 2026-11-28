@@ -41,10 +41,13 @@ export function MenuSliderPanel({
   menuId,
   initialSlider = null,
   onSliderChange,
+  onSaveState,
 }: {
   menuId: number | null;
   initialSlider?: MenuSlider | null;
   onSliderChange?: (slider: SliderPreviewState) => void;
+  /** menu_config_save_toast_v1: drives the editor AutosaveToast. */
+  onSaveState?: (state: "saving" | "saved" | "error") => void;
 }) {
   const api = useRef(createClient({ baseUrl: "" })).current;
   const { pushToast } = useToasts();
@@ -155,7 +158,9 @@ export function MenuSliderPanel({
   const changeMode = async (next: string) => {
     if (!menuId) return;
     setSlider((s) => (s ? { ...s, mode: next as SliderMode } : s));
-    await api.menus.gruposV2.patchSlider(menuId, next as SliderMode);
+    onSaveState?.("saving");
+    const res = await api.menus.gruposV2.patchSlider(menuId, next as SliderMode).catch(() => null);
+    onSaveState?.(res && res.success ? "saved" : "error");
   };
 
   const openPicker = () => fileInputRef.current?.click();
@@ -183,8 +188,10 @@ export function MenuSliderPanel({
   const uploadRaw = async () => {
     if (!menuId || !advisor) return;
     setBusy(true);
+    onSaveState?.("saving");
     const res = await api.menus.gruposV2.uploadSliderImage(menuId, advisor.file);
     setBusy(false);
+    onSaveState?.(res.success ? "saved" : "error");
     if (res.success) {
       closeAdvisor();
       await load();
@@ -210,7 +217,9 @@ export function MenuSliderPanel({
 
   const removeImage = async (img: MenuSliderImage) => {
     if (!menuId) return;
+    onSaveState?.("saving");
     const res = await api.menus.gruposV2.deleteSliderImage(menuId, img.id);
+    onSaveState?.(res.success ? "saved" : "error");
     if (res.success) await load();
   };
 
