@@ -365,7 +365,7 @@
 .bo-hourFullTimeCol {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   min-width: 0;
 }
 
@@ -380,3 +380,45 @@
   margin-top: 9px;
 }
 
+
+/* Coordination id: hour_split_realtime_v1 - reservas day page alert (live). */
+.bo-hourOverAlert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--bo-warning) 55%, transparent);
+  border-radius: 12px;
+  background: var(--bo-warning-bg);
+  color: var(--bo-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.bo-hourOverAlert > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--bo-warning);
+}
+
+.bo-hourOverAlertText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bo-hourOverAlertList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bo-hourOverAlertItem {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bo-warning) 45%, transparent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

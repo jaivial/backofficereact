@@ -130,7 +130,7 @@ export function PublicSEOForm({
 }
 
 // Coordination id: menu_public_seo_v1 (BO settings -> menus -> public metadata)
-export function MenuPublicSEOSettings({ menuId, title }: { menuId: number | null; title: string }) {
+export function MenuPublicSEOSettings({ menuId, title, onSaveState }: { menuId: number | null; title: string; onSaveState?: (state: "saving" | "saved" | "error") => void }) {
   const api = useMemo(() => createClient({ baseUrl: "" }), []);
   const load = useCallback(async () => {
     const result = await api.menus.gruposV2.get(menuId as number);
@@ -138,9 +138,14 @@ export function MenuPublicSEOSettings({ menuId, title }: { menuId: number | null
     return { ok: true, seo: result.menu as Partial<MenuPublicSEO> };
   }, [api, menuId]);
   const save = useCallback(async (seo: MenuPublicSEO) => {
-    const result = await api.menus.gruposV2.patchSEO(menuId as number, seo);
+    // menu_config_save_toast_v1: the SEO form keeps its "Guardar" button, and its
+    // result shows the same AutosaveToast as the autosaved settings.
+    onSaveState?.("saving");
+    const result = await api.menus.gruposV2.patchSEO(menuId as number, seo).catch(() => null);
+    onSaveState?.(result && result.success ? "saved" : "error");
+    if (!result) return { ok: false, message: "Error de conexión" };
     return result.success ? { ok: true, seo_slug: result.seo_slug } : { ok: false, message: result.message };
-  }, [api, menuId]);
+  }, [api, menuId, onSaveState]);
   return (
     <PublicSEOForm
       ready={Boolean(menuId)}

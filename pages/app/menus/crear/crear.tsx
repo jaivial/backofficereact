@@ -232,6 +232,7 @@ export function CrearPage({ onClose, embedded = false }: { onClose?: () => void;
   const reorder = useMenuReorderSettings(
     H.menuId,
     (reorderPageContext.data as { menu?: { id?: number; reorder_settings?: import("../../../../api/types").MenuReorderSettings } | null } | undefined)?.menu?.reorder_settings ?? null,
+    H.reportSaveState,
   );
 
   const {
@@ -822,7 +823,7 @@ export function CrearPage({ onClose, embedded = false }: { onClose?: () => void;
                       </div>
                     ) : null}
                   </div>
-                  <MenuPublicSEOSettings menuId={menuId} title={title} />
+                  <MenuPublicSEOSettings menuId={menuId} title={title} onSaveState={H.reportSaveState} />
                   <FadeSeparator testId={isSpecial ? "menu-crear-config-sep-title-preview" : "menu-crear-config-sep-seo"} />
                   {!isSpecial ? (
                     <div className="bo-field bo-field--full" data-slot="crear-field--full">
@@ -866,11 +867,12 @@ export function CrearPage({ onClose, embedded = false }: { onClose?: () => void;
                     <MenuSectionCtaSettings
                       menuId={menuId}
                       sections={sections}
+                      onSaveState={H.reportSaveState}
                       onSectionCtaSaved={(sectionId, cta) => setSections((prev) => prev.map((row) => (row.id === sectionId ? { ...row, cta } : row)))}
                     />
                   ) : null}
                   {!isSpecial ? <FadeSeparator testId="menu-crear-config-sep-tabs-slider" /> : null}
-                  {!isSpecial ? <MenuSliderPanel menuId={menuId} initialSlider={initialSlider} onSliderChange={setSliderPreview} /> : null}
+                  {!isSpecial ? <MenuSliderPanel menuId={menuId} initialSlider={initialSlider} onSliderChange={setSliderPreview} onSaveState={H.reportSaveState} /> : null}
                   {!isSpecial ? <FadeSeparator testId="menu-crear-config-sep-display-preview" /> : null}
                   <div className="bo-field" data-slot="crear-field">
                     <div className="bo-label" data-slot="crear-label">Añadir foto preview</div>
