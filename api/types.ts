@@ -953,6 +953,8 @@ export type GroupMenuV2 = MenuPublicSEO & {
   // editor/preview split of this menu id, hydrated from the menu REST and
   // written only over the group-menus-v2 socket.
   editor_preview_open?: boolean;
+  /** Coordination id: menu_reorder_settings_v1 - absent means both enabled. */
+  reorder_settings?: MenuReorderSettings;
   settings: GroupMenuV2Settings;
   sections: GroupMenuV2Section[];
 };
@@ -1018,8 +1020,16 @@ export type MenuSpecialDate = {
   prereserva_enabled: boolean;
 };
 
+// Coordination id: menu_reorder_settings_v1
+export type MenuReorderSettings = {
+  sections_reorder_enabled: boolean;
+  dishes_reorder_enabled: boolean;
+};
+
 export type DishCatalogItem = {
   id: number;
+  /** "menu" = dish reused from another menu section (library search). */
+  source?: "menu";
   title: string;
   description: string;
   allergens: string[];
@@ -2882,6 +2892,45 @@ export type MiniMaxConfigInput = {
   apiKey?: string;
   model: string;
 };
+
+// Coordination id: google_reviews_ai_v1 - Google review assistant.
+export type GoogleReviewsStatus = {
+  configured: boolean;
+  connected: boolean;
+  email: string;
+  location: string;
+  locationTitle: string;
+  autoPublishMinStars: number;
+  formality: "tu" | "usted";
+  signature: string;
+  complaintContact: string;
+  syncEnabled: boolean;
+  syncing: boolean;
+  syncHour: number;
+  lastSyncAt: string | null;
+  lastSyncError: string;
+  redirectUri: string;
+};
+
+export type GoogleReviewsSettingsInput = Pick<GoogleReviewsStatus, "autoPublishMinStars" | "formality" | "signature" | "complaintContact" | "syncEnabled">;
+
+export type GoogleBusinessLocation = { account: string; name: string; title: string; address: string };
+
+export type GoogleReviewStatus = "pending" | "draft" | "published" | "skipped";
+
+export type GoogleReview = {
+  id: number;
+  reviewer: string;
+  stars: number;
+  comment: string;
+  createdAt: string | null;
+  reply: string;
+  status: GoogleReviewStatus;
+  error: string;
+  publishedAt: string | null;
+};
+
+export type GoogleReviewsSyncStart = { started: boolean };
 
 export type EmailProviderConfig = {
   id: number;

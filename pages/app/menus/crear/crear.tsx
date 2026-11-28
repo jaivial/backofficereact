@@ -26,6 +26,8 @@ import { createClient } from "../../../../api/client";
 import { useToasts } from "../../../../ui/feedback/useToasts";
 import { MenuPublicSEOSettings } from "./functionalComponents/MenuPublicSEOSettings";
 import { MenuSectionCtaSettings } from "./functionalComponents/MenuSectionCtaSettings";
+// Coordination id: menu_reorder_settings_v1
+import { MenuReorderSettings, useMenuReorderSettings } from "./functionalComponents/MenuReorderSettings";
 import { useErrorToast } from "../../../../ui/feedback/useErrorToast";
 import { LoadingSpinner } from "../../../../ui/feedback/LoadingSpinner";
 import { Select } from "../../../../ui/inputs/Select";
@@ -226,6 +228,11 @@ function ReorderSectionDragWrapper({ value, className, children }: { value: stri
 export function CrearPage({ onClose, embedded = false }: { onClose?: () => void; embedded?: boolean } = {}) {
   const H = useMenuEditor({ embedded });
   useErrorToast(H.error);
+  const reorderPageContext = usePageContext();
+  const reorder = useMenuReorderSettings(
+    H.menuId,
+    (reorderPageContext.data as { menu?: { id?: number; reorder_settings?: import("../../../../api/types").MenuReorderSettings } | null } | undefined)?.menu?.reorder_settings ?? null,
+  );
 
   const {
     error, initialSlider, menuId, isDraft, step, menuType, title, price, subtitles, active, showDishImages, showSectionTabs,
@@ -773,6 +780,8 @@ export function CrearPage({ onClose, embedded = false }: { onClose?: () => void;
                     sectionLoadingState={sectionLoadingState[sec.clientId]}
                     onReorderSectionStartDrag={handleReorderSectionStartDrag}
                     toggleSameDayBooking={toggleSameDayBooking}
+                    sectionsReorderEnabled={reorder.settings.sections_reorder_enabled}
+                    dishesReorderEnabled={reorder.settings.dishes_reorder_enabled}
                   />
                 ))}                </Reorder.Group>
                 <div className="bo-menuWizardActions bo-menuWizardActions--platosAddSection" data-testid="menu-crear-platos-add-section-row">
@@ -846,6 +855,10 @@ export function CrearPage({ onClose, embedded = false }: { onClose?: () => void;
                       <div className="bo-label" data-slot="crear-label">Visibilidad con pestañas</div>
                       <Switch checked={showSectionTabs} onCheckedChange={setShowSectionTabs} data-testid="menu-crear-section-tabs-switch" />
                     </div>
+                  ) : null}
+                  {!isSpecial ? <FadeSeparator testId="menu-crear-config-sep-tabs-reorder" /> : null}
+                  {!isSpecial ? (
+                    <MenuReorderSettings menuId={menuId} settings={reorder.settings} busyKey={reorder.busyKey} onChange={(k, v) => void reorder.update(k, v)} />
                   ) : null}
                   {!isSpecial ? <FadeSeparator testId="menu-crear-config-sep-tabs-cta" /> : null}
                   {/* Coordination id: menu_section_cta_v1 */}

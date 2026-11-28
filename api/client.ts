@@ -1791,6 +1791,17 @@ export function createClient(opts: ClientOpts = { baseUrl: "" }) {
           return json(`/api/admin/group-menus-v2/${id}/slider/images/ai`, { method: "POST", body: form });
         },
         // Coordination id: menu_section_cta_v1 (section CTA button -> public menu section)
+        // Coordination id: menu_reorder_settings_v1
+        async putReorderSettings(
+          menuId: number,
+          input: Partial<import("./types").MenuReorderSettings>,
+        ): Promise<APISuccess<{ reorder_settings: import("./types").MenuReorderSettings }> | APIError> {
+          return json(`/api/admin/group-menus-v2/${menuId}/reorder-settings`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(input),
+          });
+        },
         async putSectionCta(
           menuId: number,
           sectionId: number,
@@ -2167,10 +2178,12 @@ export function createClient(opts: ClientOpts = { baseUrl: "" }) {
         },
       },
       dishesCatalog: {
-        async search(q: string, limit = 12): Promise<APISuccess<{ items: DishCatalogItem[] }> | APIError> {
+        async search(q: string, limit = 12, scope?: "library"): Promise<APISuccess<{ items: DishCatalogItem[] }> | APIError> {
           const sp = new URLSearchParams();
           sp.set("q", q);
           sp.set("limit", String(limit));
+          // Coordination id: menu_dish_library_v1 - restaurant-wide search.
+          if (scope) sp.set("scope", scope);
           return json(`/api/admin/dishes-catalog/search?${sp.toString()}`, { method: "GET" });
         },
         async upsert(input: {
@@ -2627,6 +2640,34 @@ export function createClient(opts: ClientOpts = { baseUrl: "" }) {
           body: JSON.stringify(input),
         });
         return res.success ? { ...res, config: normalizeMiniMaxConfig(res.config) } : res;
+      },
+      // Coordination id: google_reviews_ai_v1 - Google review assistant (root only).
+      async getGoogleReviewsStatus(): Promise<APISuccess<{ status: import("./types").GoogleReviewsStatus }> | APIError> {
+        return json("/api/admin/config/google-reviews", { method: "GET" });
+      },
+      async setGoogleReviewsSettings(input: import("./types").GoogleReviewsSettingsInput): Promise<APISuccess<{ status: import("./types").GoogleReviewsStatus }> | APIError> {
+        return json("/api/admin/config/google-reviews", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
+      },
+      async startGoogleReviewsOAuth(): Promise<APISuccess<{ url: string }> | APIError> {
+        return json("/api/admin/config/google-reviews/oauth/start", { method: "GET" });
+      },
+      async getGoogleReviewsLocations(): Promise<APISuccess<{ locations: import("./types").GoogleBusinessLocation[] }> | APIError> {
+        return json("/api/admin/config/google-reviews/locations", { method: "GET" });
+      },
+      async setGoogleReviewsLocation(location: import("./types").GoogleBusinessLocation): Promise<APISuccess<{ status: import("./types").GoogleReviewsStatus }> | APIError> {
+        return json("/api/admin/config/google-reviews/location", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(location) });
+      },
+      async disconnectGoogleReviews(): Promise<APISuccess<{ status: import("./types").GoogleReviewsStatus }> | APIError> {
+        return json("/api/admin/config/google-reviews/disconnect", { method: "POST" });
+      },
+      async syncGoogleReviews(): Promise<APISuccess<import("./types").GoogleReviewsSyncStart> | APIError> {
+        return json("/api/admin/config/google-reviews/sync", { method: "POST" });
+      },
+      async listGoogleReviews(status: "open" | "published" | "skipped" | "all"): Promise<APISuccess<{ reviews: import("./types").GoogleReview[]; counts: Record<string, number> }> | APIError> {
+        return json(`/api/admin/config/google-reviews/reviews?status=${status}`, { method: "GET" });
+      },
+      async googleReviewAction(id: number, action: "draft" | "publish" | "skip", input: { text?: string; instruction?: string } = {}): Promise<APISuccess<{ review: import("./types").GoogleReview }> | APIError> {
+        return json(`/api/admin/config/google-reviews/reviews/${id}/${action}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
       },
       // WhatsApp bot AI routing, encrypted provider keys and RAG knowledge (wa_bot_ai_providers_v1).
       async getBotAIConfig(restaurantId: number): Promise<(APISuccess<import("./types").BotAIConfig>) | APIError> {

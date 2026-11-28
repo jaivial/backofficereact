@@ -286,3 +286,97 @@
 :root[data-theme="light"] .bo-hsplitModeBtn.is-active {
   color: #ffffff;
 }
+
+/* Coordination id: hour_full_warning_v1 - picked time near a full reparto slot. */
+.bo-selectWrapper.is-hourFull .bo-dateBtn {
+  border-color: var(--bo-warning);
+  background: var(--bo-warning-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bo-warning) 28%, transparent);
+  color: var(--bo-text);
+}
+
+.bo-selectWrapper.is-hourFull .bo-dateBtn svg {
+  color: var(--bo-warning);
+}
+
+.bo-hourFullInlineWarn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--bo-warning) 55%, transparent);
+  border-radius: 10px;
+  background: var(--bo-warning-bg);
+  color: var(--bo-text);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  max-width: 300px;
+}
+
+.bo-hourFullInlineWarn svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--bo-warning);
+}
+
+.bo-hourFullTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bo-hourFullTitle svg {
+  color: var(--bo-warning);
+}
+
+.bo-hourFullText {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.bo-hourFullSuggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bo-hourFullSuggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stacked full-width actions: the long "Continuar igualmente..." label never
+   leaves the two buttons on uneven rows. */
+.bo-hourFullActions {
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+
+.bo-hourFullActions .bo-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Picker + warning stacked: the warning sits right below the time picker. */
+.bo-hourFullTimeCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+
+/* A1 (QA round 2): with the warning under the picker, keep the "Hora" label
+   aligned with the picker instead of centred on the whole column. */
+.bo-bookingField--time:has(.bo-hourFullInlineWarn) {
+  align-items: flex-start;
+}
+
+.bo-bookingField--time:has(.bo-hourFullInlineWarn) > .bo-label {
+  margin-top: 9px;
+}
+

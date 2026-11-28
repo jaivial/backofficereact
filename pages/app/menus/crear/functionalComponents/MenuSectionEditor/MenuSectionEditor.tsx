@@ -1,13 +1,13 @@
 import { AutosaveInput } from "../../../../../../ui/inputs/AutosaveInput";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, IceCreamCone, MessageSquareText, Plus, Settings2, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, IceCreamCone, Library, MessageSquareText, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion, Reorder } from "motion/react";
 import type { EditorSection } from "../../types/menuEditor.types";
 import type { DishCatalogItem } from "../../../../../../api/types";
 import { LoadingSpinner } from "../../../../../../ui/feedback/LoadingSpinner";
 import { Switch } from "../../../../../../ui/shadcn/Switch";
 import { MenuItemEditor } from "../MenuItemEditor/MenuItemEditor";
-import { DishCatalogSearch, DishCatalogSearchAddButton } from "../../../../../../ui/widgets/menus/DishCatalogSearch";
+import { DishLibraryModal } from "../DishLibraryModal/DishLibraryModal";
 // Coordination id: dessert_section_source_v1
 import { Select } from "../../../../../../ui/inputs/Select";
 import {
@@ -57,7 +57,15 @@ export type MenuSectionEditorProps = {
   // Coordination id: dessert_section_source_v1 - flips a postres section between
   // the general desserts carta (read only) and its own editable list.
   setSectionDessertSource: (sectionClientId: string, source: DessertSource) => void | Promise<void>;
+  /** Coordination id: menu_reorder_settings_v1 - per-menu switches (default true). */
+  sectionsReorderEnabled?: boolean;
+  dishesReorderEnabled?: boolean;
 };
+
+// Coordination id: menu_section_dish_finder_v1 - accent/case-insensitive match.
+function foldText(v: string): string {
+  return v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
 
 function ReorderSectionContainer({ value, className, transition, whileDrag, children }: {
   value: string;
@@ -100,7 +108,12 @@ export function MenuSectionEditor({
   pickDishImage, addDish, handleSearch, searchTerm, searchItems,
   sectionLoadingState, onReorderSectionStartDrag, toggleSameDayBooking, requestSectionDelete,
   setSectionDessertSource,
+  sectionsReorderEnabled = true, dishesReorderEnabled = true,
 }: MenuSectionEditorProps) {
+  // Coordination id: menu_section_dish_finder_v1 - finds dishes of THIS section,
+  // active or inactive, so any of them can be edited quickly.
+  const [finderTerm, setFinderTerm] = useState("");
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [dishTab, setDishTab] = useState<SectionDishTab>("active");
   const sectionLabel = sec.title.trim() || `seccion ${secIdx + 1}`;
   // Coordination id: dessert_section_source_v1 - a dessert section that reads
@@ -115,12 +128,17 @@ export function MenuSectionEditor({
     if (!Array.isArray(sec.annotations)) return 0;
     return sec.annotations.filter((v) => v.trim().length > 0).length;
   }, [sec.annotations]);
+  const finderQuery = foldText(finderTerm);
+  const finding = finderQuery.length > 0;
   const visibleDishes = useMemo(
     () => (dishTab === "annotations" || dishTab === "settings"
       ? []
-      : sec.dishes.filter((dish) => (dishTab === "active" ? dish.active : !dish.active))),
-    [dishTab, sec.dishes],
+      : finding
+        ? sec.dishes.filter((dish) => foldText(dish.title).includes(finderQuery))
+        : sec.dishes.filter((dish) => (dishTab === "active" ? dish.active : !dish.active))),
+    [dishTab, finderQuery, finding, sec.dishes],
   );
+  const dishDragEnabled = dishesReorderEnabled && !finding;
   const activeTabId = `bo-section-dishes-active-${sec.clientId}`;
   const inactiveTabId = `bo-section-dishes-inactive-${sec.clientId}`;
   const annotationsTabId = `bo-section-dishes-annotations-${sec.clientId}`;
@@ -149,8 +167,13 @@ export function MenuSectionEditor({
   }, [activeDishCount, dishTab, inactiveDishCount]);
 
   const handleDishTabChange = useCallback((nextTab: SectionDishTab) => setDishTab(nextTab), []);
-  const handleAddDish = useCallback(() => { setDishTab("active"); addDish(sec.clientId); }, [addDish, sec.clientId]);
-  const handleAddDishFromCatalog = useCallback((item: DishCatalogItem) => { setDishTab("active"); addDish(sec.clientId, item); }, [addDish, sec.clientId]);
+  const handleAddDish = useCallback(() => { setFinderTerm(""); setDishTab("active"); addDish(sec.clientId); }, [addDish, sec.clientId]);
+  const handleAddDishFromLibrary = useCallback((item: DishCatalogItem) => {
+    setLibraryOpen(false);
+    setFinderTerm("");
+    setDishTab("active");
+    addDish(sec.clientId, item);
+  }, [addDish, sec.clientId]);
 
   // Coordination id: dessert_section_source_v1 - reordering a general-carta
   // mirror is confirmed and applied to the shared carta like any other edit.
@@ -173,6 +196,7 @@ export function MenuSectionEditor({
   return (
     <div className="bo-panel bo-accordionSection bo-reorderItem" data-section-editor={sec.clientId} data-testid={`menu-section-editor-${sec.clientId}`}>
       <div className="bo-accordionHeadRow" data-slot="menuSectionEditor-accordionHeadRow">
+        {sectionsReorderEnabled ? (
         <div className="bo-sectionReorder bo-sectionReorder--accordion" data-slot="menuSectionEditor-sectionReorder--accordion">
           <div className="bo-sectionMoveControls" data-slot="menuSectionEditor-sectionMoveControls">
             <motion.button
@@ -215,6 +239,7 @@ export function MenuSectionEditor({
             <GripVertical size={18} />
           </button>
         </div>
+        ) : null}
         <button
           className="bo-accordionHead"
           type="button"
@@ -267,7 +292,7 @@ export function MenuSectionEditor({
           <div className="bo-sectionDishTabs" role="tablist" aria-label="Filtro de platos" data-testid={`menu-section-editor-tabs-${sec.clientId}`}>
             <button
               id={activeTabId}
-              className={`bo-sectionDishTab ${dishTab === "active" ? "is-active" : ""}`}
+              className={`bo-sectionDishTab ${dishTab === "active" && !finding ? "is-active" : ""}`}
               type="button"
               role="tab"
               aria-label="Platos activos"
@@ -283,7 +308,7 @@ export function MenuSectionEditor({
             </button>
             <button
               id={inactiveTabId}
-              className={`bo-sectionDishTab ${dishTab === "inactive" ? "is-active" : ""}`}
+              className={`bo-sectionDishTab ${dishTab === "inactive" && !finding ? "is-active" : ""}`}
               type="button"
               role="tab"
               aria-label="Platos inactivos"
@@ -346,20 +371,31 @@ export function MenuSectionEditor({
             }
           >
             {dishTab === "active" || dishTab === "inactive" ? (
-              <DishCatalogSearch
-                testIds={{
-                  row: `menu-section-editor-dish-add-row-${sec.clientId}`,
-                  input: `menu-section-editor-dish-search-${sec.clientId}`,
-                  results: `menu-section-editor-search-results-${sec.clientId}`,
-                  result: (id) => `menu-section-editor-search-result-${id}`,
-                }}
-                term={searchTerm}
-                items={searchItems}
-                onTermChange={(term) => handleSearch(sec.clientId, term)}
-                onPick={handleAddDishFromCatalog}
-                ariaLabel={`Buscar plato en catalogo para ${sectionLabel}`}
-                action={<DishCatalogSearchAddButton label="Añadir plato" ariaLabel={`Añadir plato a ${sectionLabel}`} onClick={handleAddDish} testId={`menu-section-editor-add-dish-${sec.clientId}`} />}
-              />
+              <div className="bo-dishFinderRow" data-slot="menuSectionEditor-dishFinderRow" data-testid={`menu-section-editor-finder-row-${sec.clientId}`}>
+                <div className="bo-dishSearchWrap" data-slot="menuSectionEditor-dishSearchWrap">
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    className="bo-input bo-dishSearch"
+                    type="search"
+                    value={finderTerm}
+                    onChange={(e) => setFinderTerm(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Escape") setFinderTerm(""); }}
+                    placeholder="Buscar plato en esta sección..."
+                    aria-label={`Buscar plato en ${sectionLabel}`}
+                    data-testid={`menu-section-editor-dish-search-${sec.clientId}`}
+                  />
+                  {finding ? (
+                    <button type="button" className="bo-dishFinderClear" aria-label="Limpiar búsqueda" onClick={() => setFinderTerm("")} data-testid={`menu-section-editor-dish-search-clear-${sec.clientId}`}>
+                      <X size={14} />
+                    </button>
+                  ) : null}
+                </div>
+                {finding ? (
+                  <div className="bo-mutedText bo-dishFinderMeta" role="status" aria-live="polite" data-testid={`menu-section-editor-dish-search-meta-${sec.clientId}`}>
+                    {visibleDishes.length === 1 ? "1 plato encontrado" : `${visibleDishes.length} platos encontrados`} (activos e inactivos)
+                  </div>
+                ) : null}
+              </div>
             ) : null}
 
             {dishTab === "annotations" ? (
@@ -522,7 +558,7 @@ export function MenuSectionEditor({
               <Reorder.Group
                 axis="y"
                 values={visibleDishes.map((dish) => dish.clientId)}
-                onReorder={handleReorderVisibleDishes}
+                onReorder={dishDragEnabled ? handleReorderVisibleDishes : () => {}}
                 className="bo-dishesStack bo-reorderGroup"
               >
                 {visibleDishes.map((dish, dishIdx) => (
@@ -542,6 +578,7 @@ export function MenuSectionEditor({
                     toggleSameDayBooking={toggleSameDayBooking}
                     reorderTransition={reorderTransition}
                     reorderWhileDrag={reorderWhileDrag}
+                    dragEnabled={dishDragEnabled}
                   />
                 ))}
               </Reorder.Group>
@@ -549,11 +586,24 @@ export function MenuSectionEditor({
               <LoadingSpinner centered size="sm" label="Cargando platos..." />
             ) : (
               <div className="bo-dishesEmpty" role="status" aria-live="polite" data-slot="menuSectionEditor-dishesEmpty">
-                {dishTab === "active"
-                  ? "No hay platos activos en esta sección."
-                  : "No hay platos inactivos en esta sección."}
+                {finding
+                  ? `Ningún plato de esta sección coincide con «${finderTerm.trim()}».`
+                  : dishTab === "active"
+                    ? "No hay platos activos en esta sección."
+                    : "No hay platos inactivos en esta sección."}
               </div>
             )}
+
+            {dishTab === "active" || dishTab === "inactive" ? (
+              <div className="bo-dishAddActions" data-slot="menuSectionEditor-dishAddActions" data-testid={`menu-section-editor-add-actions-${sec.clientId}`}>
+                <button className="bo-btn bo-btn--ghost bo-btn--block" type="button" onClick={handleAddDish} aria-label={`Añadir plato a ${sectionLabel}`} data-testid={`menu-section-editor-add-dish-${sec.clientId}`}>
+                  <Plus size={14} /> Añadir plato
+                </button>
+                <button className="bo-btn bo-btn--ghost bo-btn--block" type="button" onClick={() => setLibraryOpen(true)} aria-label={`Añadir desde biblioteca a ${sectionLabel}`} data-testid={`menu-section-editor-add-library-${sec.clientId}`}>
+                  <Library size={14} /> Añadir desde biblioteca
+                </button>
+              </div>
+            ) : null}
           </div>
 
           {(dishTab === "active" || dishTab === "inactive") && isGeneralDessert ? (
@@ -575,6 +625,13 @@ export function MenuSectionEditor({
         </motion.div>
       ) : null}
       </AnimatePresence>
+      <DishLibraryModal
+        open={libraryOpen}
+        sectionLabel={sectionLabel}
+        sectionClientId={sec.clientId}
+        onClose={() => setLibraryOpen(false)}
+        onPick={handleAddDishFromLibrary}
+      />
     </div>
   );
 }

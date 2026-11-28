@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Minus, Plus, Trash2, PartyPopper } from "lucide-react";
+import { Minus, Plus, Trash2, PartyPopper, TriangleAlert } from "lucide-react";
 import { useMobilityDay } from "../../../../../ui/hooks/useMobilityDay";
 import { ReactCountryFlag as CountryFlag } from "react-country-flag";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -19,6 +19,9 @@ import {
 import { MonthCalendarDatePicker } from "../../../../../ui/widgets/MonthCalendarDatePicker";
 import { useMonthCalendar } from "../../../../../ui/hooks/useMonthCalendar";
 import { TimePicker } from "../../../../../ui/inputs/TimePicker";
+// Coordination id: hour_full_warning_v1
+import { checkHourFull, useHourSplitDay, type HourFullCheck } from "../../../../../ui/widgets/HourFullWarning/hourFullWarning";
+import { HourFullWarningModal } from "../../../../../ui/widgets/HourFullWarning/HourFullWarningModal";
 import { AutoGrowTextarea } from "../../../../../ui/inputs/AutoGrowTextarea";
 import { Select } from "../../../../../ui/inputs/Select";
 import { SearchableSelect } from "../../../../../ui/inputs/SearchableSelect";
@@ -177,6 +180,7 @@ export function BookingEditor({
   footerContainerRef,
   showEventToggle = false,
   showDocumentsSection = false,
+  showHourFullWarning = false,
 }: {
   api: API;
   initial: BookingEditorDraft;
@@ -196,6 +200,8 @@ export function BookingEditor({
   showEventToggle?: boolean;
   /** Shows the "Adjuntar documento" section (only /app/reservas/anadir). booking_documents_v1 */
   showDocumentsSection?: boolean;
+  /** Warns when the picked time is near a full "reparto por hora" slot (only /app/reservas/anadir). hour_full_warning_v1 */
+  showHourFullWarning?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
   const [draft, setDraft] = useState<BookingEditorDraft>(() => ({ extras: [], ...initial }));
@@ -253,6 +259,24 @@ export function BookingEditor({
   // month the selected date belongs to, refetches on month nav, and exposes
   // occupancy per day (lock icons, "0/45 pax" badges, etc.).
   const calendar = useMonthCalendar(api, draft.reservation_date);
+
+  // Coordination id: hour_full_warning_v1 - reparto por hora of the picked date
+  // (day override > global). Picking a time within 15 min of a full slot opens
+  // the warning; "Continuar" keeps it and flags the time picker in orange.
+  const hourSplitDay = useHourSplitDay(api, draft.reservation_date, showHourFullWarning);
+  const [hourFullPrompt, setHourFullPrompt] = useState<HourFullCheck | null>(null);
+  const hourFullCurrent = useMemo(
+    () => (showHourFullWarning ? checkHourFull(draft.reservation_time, hourSplitDay) : null),
+    [draft.reservation_time, hourSplitDay, showHourFullWarning],
+  );
+  const onTimePicked = useCallback(
+    (v: string) => {
+      setDraft((p) => ({ ...p, reservation_time: v }));
+      const check = showHourFullWarning ? checkHourFull(v, hourSplitDay) : null;
+      setHourFullPrompt(check);
+    },
+    [hourSplitDay, showHourFullWarning],
+  );
 
   // Coordination id: special_dates_v1 - cached special-date settings per
   // ISO date. Avoids re-fetching when the user toggles the date picker to the
@@ -924,8 +948,35 @@ export function BookingEditor({
             </div>
             <div className="bo-field bo-field--inline bo-bookingField bo-bookingField--time" data-slot="booking-editor-time">
               <div className="bo-label" style={{ textAlign: "left" }} data-slot="bookingEditor-label">Hora</div>
-              <TimePicker value={draft.reservation_time} onChange={(v) => setField("reservation_time", v)} ariaLabel="Hora" />
+              <div className="bo-hourFullTimeCol" data-slot="booking-editor-time-col">
+              <TimePicker
+                value={draft.reservation_time}
+                onChange={onTimePicked}
+                ariaLabel="Hora"
+                className={hourFullCurrent && !hourFullPrompt ? "is-hourFull" : undefined}
+              />
+              {hourFullCurrent && !hourFullPrompt ? (
+                <div className="bo-hourFullInlineWarn" role="alert" data-slot="booking-editor-hour-full-warn" data-testid="booking-editor-hour-full-warn">
+                  <TriangleAlert size={16} aria-hidden="true" data-testid="booking-editor-hour-full-warn-icon" />
+                  <span data-slot="booking-editor-hour-full-warn-text">
+                    La hora seleccionada tiene el aforo máximo completo, la calidad del servicio al cliente puede verse afectada si no se respetan las franjas horarias.
+                  </span>
+                </div>
+              ) : null}
+              </div>
             </div>
+            <HourFullWarningModal
+              check={hourFullPrompt}
+              onPick={(hour) => {
+                setDraft((p) => ({ ...p, reservation_time: hour }));
+                setHourFullPrompt(null);
+              }}
+              onContinue={() => setHourFullPrompt(null)}
+              onCancel={() => {
+                setDraft((p) => ({ ...p, reservation_time: initial.reservation_time }));
+                setHourFullPrompt(null);
+              }}
+            />
           </div>
 
           <CounterField

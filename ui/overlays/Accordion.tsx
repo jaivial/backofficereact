@@ -18,6 +18,9 @@ type AccordionProps = {
   titleInputTestId?: string;
   titleAriaLabel?: string;
   bodyClassName?: string;
+  /** Panel only: replaces the clickable title with custom content (shown in both
+   *  states, e.g. a multiline title editor). Only the chevron toggles then. */
+  titleSlot?: React.ReactNode;
 };
 
 export function Accordion({
@@ -35,6 +38,7 @@ export function Accordion({
   titleInputTestId,
   titleAriaLabel,
   bodyClassName,
+  titleSlot,
 }: AccordionProps) {
   const [open, setOpen] = useState(defaultOpen);
   const instanceId = useId();
@@ -54,6 +58,11 @@ export function Accordion({
       >
         <div className="bo-accordionHeadRow" data-testid={`${id}-header`}>
           {headerLead}
+          {titleSlot ? (
+            <div className="bo-accordionHead bo-accordionHead--slot" data-testid={`${id}-title-slot`}>
+              {titleSlot}
+            </div>
+          ) : (
           <button
             type="button"
             className="bo-accordionHead"
@@ -88,6 +97,7 @@ export function Accordion({
               )}
             </span>
           </button>
+          )}
           <span className="bo-accordionHeadTrail">
             {actions ? <span data-testid={`${id}-actions`}>{actions}</span> : null}
             <button
