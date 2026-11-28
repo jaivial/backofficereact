@@ -292,7 +292,7 @@ export function MenuSectionEditor({
           <div className="bo-sectionDishTabs" role="tablist" aria-label="Filtro de platos" data-testid={`menu-section-editor-tabs-${sec.clientId}`}>
             <button
               id={activeTabId}
-              className={`bo-sectionDishTab ${dishTab === "active" ? "is-active" : ""}`}
+              className={`bo-sectionDishTab ${dishTab === "active" && !finding ? "is-active" : ""}`}
               type="button"
               role="tab"
               aria-label="Platos activos"
@@ -308,7 +308,7 @@ export function MenuSectionEditor({
             </button>
             <button
               id={inactiveTabId}
-              className={`bo-sectionDishTab ${dishTab === "inactive" ? "is-active" : ""}`}
+              className={`bo-sectionDishTab ${dishTab === "inactive" && !finding ? "is-active" : ""}`}
               type="button"
               role="tab"
               aria-label="Platos inactivos"
