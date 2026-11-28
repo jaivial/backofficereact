@@ -101,7 +101,7 @@ export function useHourSplitDay(api: API, date: string, enabled: boolean): HourS
   return cfg;
 }
 
-/** Hours whose bookings exceed their reparto capacity (strictly above 100 %). */
+/** Hours whose bookings reach or exceed their reparto capacity (100 % or more). */
 export function hoursOverCapacity(cfg: HourSplitConfig | null | undefined): Array<{ hour: string; percentage: number; booked: number; capacity: number }> {
   if (!cfg || !cfg.enabled) return [];
   const out: Array<{ hour: string; percentage: number; booked: number; capacity: number }> = [];
@@ -109,7 +109,7 @@ export function hoursOverCapacity(cfg: HourSplitConfig | null | undefined): Arra
     const capacity = Number(cfg.hourlyCapacities?.[hour] ?? 0);
     const booked = Number(cfg.bookingsByHour?.[hour] ?? 0);
     if (booked <= 0) continue;
-    if (capacity > 0 ? booked > capacity : true) {
+    if (capacity > 0 ? booked >= capacity : true) {
       out.push({ hour, booked, capacity, percentage: capacity > 0 ? Math.round((booked / capacity) * 100) : 100 });
     }
   }
