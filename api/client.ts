@@ -1791,6 +1791,17 @@ export function createClient(opts: ClientOpts = { baseUrl: "" }) {
           return json(`/api/admin/group-menus-v2/${id}/slider/images/ai`, { method: "POST", body: form });
         },
         // Coordination id: menu_section_cta_v1 (section CTA button -> public menu section)
+        // Coordination id: menu_reorder_settings_v1
+        async putReorderSettings(
+          menuId: number,
+          input: Partial<import("./types").MenuReorderSettings>,
+        ): Promise<APISuccess<{ reorder_settings: import("./types").MenuReorderSettings }> | APIError> {
+          return json(`/api/admin/group-menus-v2/${menuId}/reorder-settings`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(input),
+          });
+        },
         async putSectionCta(
           menuId: number,
           sectionId: number,
@@ -2167,10 +2178,12 @@ export function createClient(opts: ClientOpts = { baseUrl: "" }) {
         },
       },
       dishesCatalog: {
-        async search(q: string, limit = 12): Promise<APISuccess<{ items: DishCatalogItem[] }> | APIError> {
+        async search(q: string, limit = 12, scope?: "library"): Promise<APISuccess<{ items: DishCatalogItem[] }> | APIError> {
           const sp = new URLSearchParams();
           sp.set("q", q);
           sp.set("limit", String(limit));
+          // Coordination id: menu_dish_library_v1 - restaurant-wide search.
+          if (scope) sp.set("scope", scope);
           return json(`/api/admin/dishes-catalog/search?${sp.toString()}`, { method: "GET" });
         },
         async upsert(input: {

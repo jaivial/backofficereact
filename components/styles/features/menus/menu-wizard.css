@@ -3010,3 +3010,164 @@
   gap: 6px;
   color: var(--bo-accent);
 }
+
+/* Coordination id: menu_dish_row_title_v1 - collapsed dish row: full title
+   (auto height) with the active switch below; chevron stays on the right. */
+.bo-accordionHead--slot {
+  cursor: default;
+  align-items: stretch;
+}
+
+.bo-dishHeadTitle {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bo-dishHeadTitle .bo-dishTitleTextarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.bo-dishHeadActive {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--bo-muted, inherit);
+}
+
+.bo-panel.bo-accordionSection--dish .bo-accordionHeadRow {
+  align-items: flex-start;
+}
+
+.bo-panel.bo-accordionSection--dish .bo-accordionHeadRow > .bo-sectionDrag,
+.bo-panel.bo-accordionSection--dish .bo-accordionHeadTrail {
+  margin-top: 6px;
+}
+
+/* Coordination id: menu_section_dish_finder_v1 */
+.bo-dishFinderRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 var(--bo-space-3);
+}
+
+.bo-dishFinderRow .bo-dishSearchWrap {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.bo-dishFinderRow .bo-dishSearch::-webkit-search-cancel-button {
+  display: none;
+}
+
+.bo-dishFinderClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.bo-dishFinderMeta {
+  font-size: 12px;
+}
+
+/* "Añadir plato" + "Añadir desde biblioteca" under the whole dish column. */
+.bo-dishAddActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--bo-space-3);
+}
+
+.bo-dishAddActions .bo-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Coordination id: menu_dish_library_v1 */
+.bo-dishLibraryBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bo-dishLibraryBody .bo-mutedText {
+  margin: 0;
+}
+
+.bo-dishLibrarySearch {
+  width: 100%;
+}
+
+.bo-dishLibraryResults {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  min-height: 80px;
+}
+
+.bo-dishLibraryItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--bo-border);
+  border-radius: 10px;
+  background: var(--bo-surface);
+  color: var(--bo-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bo-dishLibraryItem:hover,
+.bo-dishLibraryItem:focus-visible {
+  border-color: var(--bo-accent, var(--bo-border));
+}
+
+.bo-dishLibraryThumb {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--bo-text) 8%, transparent);
+}
+
+.bo-dishLibraryItemText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.bo-dishLibraryItemTitle {
+  font-weight: 600;
+}
+
+.bo-dishLibraryItemDesc {
+  font-size: 12px;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bo-dishLibraryItemAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+

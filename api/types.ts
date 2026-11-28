@@ -953,6 +953,8 @@ export type GroupMenuV2 = MenuPublicSEO & {
   // editor/preview split of this menu id, hydrated from the menu REST and
   // written only over the group-menus-v2 socket.
   editor_preview_open?: boolean;
+  /** Coordination id: menu_reorder_settings_v1 - absent means both enabled. */
+  reorder_settings?: MenuReorderSettings;
   settings: GroupMenuV2Settings;
   sections: GroupMenuV2Section[];
 };
@@ -1018,8 +1020,16 @@ export type MenuSpecialDate = {
   prereserva_enabled: boolean;
 };
 
+// Coordination id: menu_reorder_settings_v1
+export type MenuReorderSettings = {
+  sections_reorder_enabled: boolean;
+  dishes_reorder_enabled: boolean;
+};
+
 export type DishCatalogItem = {
   id: number;
+  /** "menu" = dish reused from another menu section (library search). */
+  source?: "menu";
   title: string;
   description: string;
   allergens: string[];
