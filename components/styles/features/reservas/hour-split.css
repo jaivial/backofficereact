@@ -369,3 +369,14 @@
   min-width: 0;
 }
 
+
+/* A1 (QA round 2): with the warning under the picker, keep the "Hora" label
+   aligned with the picker instead of centred on the whole column. */
+.bo-bookingField--time:has(.bo-hourFullInlineWarn) {
+  align-items: flex-start;
+}
+
+.bo-bookingField--time:has(.bo-hourFullInlineWarn) > .bo-label {
+  margin-top: 9px;
+}
+
