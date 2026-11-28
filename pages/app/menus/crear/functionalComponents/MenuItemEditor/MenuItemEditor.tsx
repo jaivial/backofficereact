@@ -28,6 +28,8 @@ export type MenuItemEditorProps = {
   /** Coordination id: dessert_section_source_v1 - the dish belongs to the general
    *  desserts carta, so every control is inert and edits are blocked. */
   readOnly?: boolean;
+  /** Coordination id: menu_reorder_settings_v1 - hides the drag handle. */
+  dragEnabled?: boolean;
 };
 
 function ReorderItemContainer({ as = "div", value, className, transition, whileDrag, children }: {
@@ -64,7 +66,7 @@ function ReorderItemContainer({ as = "div", value, className, transition, whileD
 export function MenuItemEditor({
   sectionClientId, dish, dishIdx, isALaCarte, showDishImages, mediaLoading,
   startDishDrag, pickDishImage, setAllergenModal, requestDishDelete, updateDish, toggleSameDayBooking,
-  reorderTransition, reorderWhileDrag, readOnly = false,
+  reorderTransition, reorderWhileDrag, readOnly = false, dragEnabled = true,
 }: MenuItemEditorProps) {
   const dishLabel = dish.title || `Plato ${dishIdx + 1}`;
   const titleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -94,14 +96,9 @@ export function MenuItemEditor({
           variant="panel"
           className="bo-accordionSection--dish"
           title={dish.title}
-          titleValue={dish.title}
-          onTitleChange={(value) => updateDish(sectionClientId, dish.clientId, { title: value })}
-          titlePlaceholder="Titulo plato"
-          titleAriaLabel={`Titulo del plato ${dishLabel}`}
-          titleInputTestId={`menu-item-editor-title-input-${dish.clientId}`}
           testId={`menu-dish-${sectionClientId}-${dish.clientId}`}
           defaultOpen={!dish.id}
-          headerLead={(
+          headerLead={dragEnabled ? (
             <button
               className="bo-sectionDrag"
               type="button"
@@ -114,15 +111,33 @@ export function MenuItemEditor({
             >
               <GripVertical size={18} />
             </button>
-          )}
-          actions={(
-            <Switch
-              checked={dish.active}
-              disabled={readOnly}
-              onCheckedChange={(active) => updateDish(sectionClientId, dish.clientId, { active })}
-              aria-label={`Activar ${dishLabel}`}
-              data-testid={`menu-item-editor-active-switch-${dish.clientId}`}
-            />
+          ) : null}
+          titleSlot={(
+            // Coordination id: menu_dish_row_title_v1 - the full title is always
+            // editable (auto height), with the active switch right below it.
+            <div className="bo-dishHeadTitle" data-slot="menuItemEditor-dishHeadTitle">
+              <AutosaveInput multiline
+                className="bo-input bo-textarea bo-dishTitleTextarea"
+                rows={1}
+                value={dish.title}
+                ref={titleTextareaRef}
+                onInput={syncTitleTextareaHeight}
+                onChange={(e) => updateDish(sectionClientId, dish.clientId, { title: e.target.value })}
+                placeholder="Titulo plato"
+                aria-label={`Titulo del plato ${dishLabel}`}
+                data-testid={`menu-item-editor-title-input-${dish.clientId}`}
+              />
+              <label className="bo-checkRow bo-dishHeadActive" data-slot="menuItemEditor-dishHeadActive">
+                <Switch
+                  checked={dish.active}
+                  disabled={readOnly}
+                  onCheckedChange={(active) => updateDish(sectionClientId, dish.clientId, { active })}
+                  aria-label={`Activar ${dishLabel}`}
+                  data-testid={`menu-item-editor-active-switch-${dish.clientId}`}
+                />
+                <span data-slot="menuItemEditor-activeLabel">{dish.active ? "Activo" : "Inactivo"}</span>
+              </label>
+            </div>
           )}
         >
         <FoodDishCard
@@ -164,20 +179,6 @@ export function MenuItemEditor({
         >
           <div className="bo-dishEditorContent" data-slot="menuItemEditor-dishEditorContent">
             <div className="bo-dishFields" data-slot="menuItemEditor-dishFields">
-              <AutosaveInput multiline
-                className="bo-input bo-textarea bo-dishTitleTextarea"
-                rows={1}
-                value={dish.title}
-                ref={titleTextareaRef}
-                onInput={(e) => {
-                  const node = e.currentTarget;
-                  node.style.height = "auto";
-                  node.style.height = `${node.scrollHeight}px`;
-                }}
-                onChange={(e) => updateDish(sectionClientId, dish.clientId, { title: e.target.value })}
-                placeholder="Titulo plato"
-                data-testid={`menu-item-editor-title-input-${dish.clientId}`}
-              />
               <label className="bo-checkRow" data-slot="menuItemEditor-checkRow">
                 <Switch
                   checked={dish.description_enabled}

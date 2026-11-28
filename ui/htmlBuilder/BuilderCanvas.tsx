@@ -66,7 +66,7 @@ type Props = {
 };
 
 const skeleton = (extraCss: string) =>
-  `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${BORDER_PREFLIGHT_CSS}${EMAIL_RESET_CSS}</style><style id="eb-tw"></style><style>[contenteditable="true"]{outline:none;cursor:text}a,img{cursor:default}</style><style>${extraCss}</style></head><body></body></html>`;
+  `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>${BORDER_PREFLIGHT_CSS}${EMAIL_RESET_CSS}</style><style id="eb-tw"></style><style>[contenteditable="true"]{outline:none;cursor:text}a,img{cursor:default}html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}a,button{-webkit-touch-callout:none}</style><style>${extraCss}</style></head><body></body></html>`;
 const CONTAINER_TAGS = new Set(["DIV", "SECTION", "TD", "UL", "OL", "TABLE", "TR"]);
 
 function boxOf(el: Element | null): Box | null {
@@ -81,7 +81,35 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const editingRef = useRef<HTMLElement | null>(null);
-  const [ready, setReady] = useState(false);
+  // Load count of the canvas document: listeners and content re-bind on every load.
+  const [ready, setReady] = useState(0);
+  const [frameKey, setFrameKey] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => setCoarse(window.matchMedia("(pointer: coarse)").matches), []);
+  // canvas_no_navigation_v1: links target a blocked popup (<base target=_blank>
+  // without allow-popups); if a native browser still navigates the frame away
+  // from the canvas document, the canvas is rebuilt in place.
+  const onFrameLoad = useCallback(() => {
+    let href = "";
+    try {
+      href = frameRef.current?.contentWindow?.location.href ?? "";
+    } catch {
+      href = "cross-origin";
+    }
+    if (href === "about:blank") return;
+    if (href && href !== "about:srcdoc") {
+      console.warn("[canvas_no_navigation_v1] canvas navigated away, restoring", href);
+      setReady(0);
+      setFrameKey((k) => k + 1);
+      return;
+    }
+    setReady((n) => n + 1);
+  }, []);
+  // A frame that finished loading before React attached onLoad still binds.
+  useEffect(() => {
+    if (!ready && frameRef.current?.contentDocument?.readyState === "complete" && frameRef.current.contentWindow?.location.href === "about:srcdoc") onFrameLoad();
+  }, [ready, frameKey, onFrameLoad]);
   const [frameHeight, setFrameHeight] = useState(640);
   const [available, setAvailable] = useState(800);
   const [hoverBox, setHoverBox] = useState<Box | null>(null);
@@ -171,10 +199,42 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
     const el = editingRef.current;
     if (!el) return;
     editingRef.current = null;
+    setEditing(false);
     el.removeAttribute("contenteditable");
     const id = el.getAttribute(EB_ID);
     if (!cancel && id) handlers.current.onInlineEdit(id, el.innerHTML);
   }, []);
+
+  const startEdit = useCallback((el: HTMLElement | null) => {
+    if (!el || !isTextElement(el)) return false;
+    commitEdit();
+    editingRef.current = el;
+    setEditing(true);
+    el.setAttribute("contenteditable", "true");
+    el.focus();
+    handlers.current.onSelect(el.getAttribute(EB_ID));
+    return true;
+  }, [commitEdit]);
+
+  // Touch (canvas_tap_select_v1): native mobile browsers do not deliver taps
+  // to listeners on the script-less canvas document, so on coarse pointers a
+  // transparent layer over the frame takes the tap and resolves the element
+  // under the finger with elementFromPoint. A second tap on the same text
+  // within 350ms edits it in place; the layer steps aside while editing.
+  const lastTap = useRef<{ el: HTMLElement | null; at: number }>({ el: null, at: 0 });
+  const onTap = useCallback((e: React.MouseEvent) => {
+    const frame = frameRef.current;
+    const d = frame?.contentDocument;
+    if (!frame || !d) return;
+    const r = frame.getBoundingClientRect();
+    const node = d.elementFromPoint((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
+    const el = node?.closest<HTMLElement>(`[${EB_ID}]`) ?? null;
+    const double = lastTap.current.el === el && e.timeStamp - lastTap.current.at < 350;
+    lastTap.current = { el, at: e.timeStamp };
+    if (double && startEdit(el)) return;
+    commitEdit();
+    handlers.current.onSelect(el?.getAttribute(EB_ID) ?? null);
+  }, [commitEdit, scale, startEdit]);
 
   // One set of listeners per loaded document; they read the latest props through refs.
   useEffect(() => {
@@ -190,6 +250,7 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
       commitEdit();
       handlers.current.onSelect(elementAt(e.target)?.getAttribute(EB_ID) ?? null);
     };
+    const onSubmit = (e: Event) => e.preventDefault();
     const onMove = (e: MouseEvent) => {
       const el = elementAt(e.target);
       if (el === hoveredRef.current) return;
@@ -201,14 +262,7 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
       setHoverBox(null);
     };
     const onDblClick = (e: MouseEvent) => {
-      const el = elementAt(e.target);
-      if (!el || !isTextElement(el)) return;
-      e.preventDefault();
-      commitEdit();
-      editingRef.current = el;
-      el.setAttribute("contenteditable", "true");
-      el.focus();
-      handlers.current.onSelect(el.getAttribute(EB_ID));
+      if (startEdit(elementAt(e.target))) e.preventDefault();
     };
     const onFocusOut = (e: FocusEvent) => {
       if (editingRef.current && e.target === editingRef.current) commitEdit();
@@ -258,7 +312,9 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
         position,
       });
     };
-    d.addEventListener("click", onClick);
+    d.addEventListener("click", onClick, true);
+    d.addEventListener("auxclick", onSubmit, true);
+    d.addEventListener("submit", onSubmit, true);
     d.addEventListener("mousemove", onMove);
     d.addEventListener("mouseleave", onLeave);
     d.addEventListener("dblclick", onDblClick);
@@ -268,7 +324,9 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
     d.addEventListener("dragleave", onDragLeave);
     d.addEventListener("drop", onDropEvent);
     return () => {
-      d.removeEventListener("click", onClick);
+      d.removeEventListener("click", onClick, true);
+      d.removeEventListener("auxclick", onSubmit, true);
+      d.removeEventListener("submit", onSubmit, true);
       d.removeEventListener("mousemove", onMove);
       d.removeEventListener("mouseleave", onLeave);
       d.removeEventListener("dblclick", onDblClick);
@@ -278,14 +336,14 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
       d.removeEventListener("dragleave", onDragLeave);
       d.removeEventListener("drop", onDropEvent);
     };
-  }, [ready, commitEdit]);
+  }, [ready, commitEdit, startEdit]);
 
   const place = (b: Box): React.CSSProperties => ({ left: b.x * scale, top: b.y * scale, width: b.w * scale, height: b.h * scale });
 
   return (
     <div
       ref={viewportRef}
-      className="relative h-full min-h-[420px] overflow-auto bg-[#0d0e13] bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]"
+      className="relative min-h-[420px] overflow-x-auto bg-[#0d0e13] lg:h-full lg:overflow-auto bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onSelect(null);
       }}
@@ -306,16 +364,18 @@ export function BuilderCanvas({ html, css, device, zoom, selectedId, selectedLab
           data-testid={`${tp}-frame-box`}
         >
           <iframe
+            key={frameKey}
             ref={frameRef}
             title={stage ? "Lienzo del anuncio" : "Lienzo del email"}
             srcDoc={srcDoc}
             sandbox="allow-same-origin"
-            onLoad={() => setReady(true)}
+            onLoad={onFrameLoad}
             scrolling="no"
             className="block origin-top-left border-0"
             style={{ width, height: frameHeight, transform: `scale(${scale})` }}
             data-testid={`${tp}-frame`}
           />
+          {coarse && !editing && <div className="absolute inset-0 z-[1] touch-manipulation" onClick={onTap} data-testid={`${tp}-tap-layer`} data-observe="canvas_tap_select_v1" />}
           {hoverBox && <div className="pointer-events-none absolute border border-dashed border-[#9b87ff]" style={place(hoverBox)} data-testid={`${tp}-hover-box`} />}
           {selectedBox && (
             <div className="pointer-events-none absolute border-2 border-[#7c5cff]" style={place(selectedBox)} data-testid={`${tp}-selection-box`}>

@@ -513,6 +513,114 @@ export type AffluenceSeasonalPayload = {
 
 export type AffluenceSeasonalResponse = APISuccess<AffluenceSeasonalPayload> | APIError;
 
+/** Manual billing ledger for Estadísticas > Ventas — tag `manual_billing_stats_v1`. */
+export type ManualBillingEntry = {
+  id: number;
+  date: string;
+  grossEUR: number;
+  netEUR: number;
+  vatEUR: number;
+  vatRate: number;
+  includesVat: boolean;
+};
+
+export type ManualBillingTotals = {
+  entries: number;
+  grossEUR: number;
+  netEUR: number;
+  vatEUR: number;
+  vatIncludedEntries: number;
+  activeDays: number;
+  avgGrossEUR: number;
+};
+
+export type ManualBillingSeriesPoint = {
+  key: string;
+  entries: number;
+  grossEUR: number;
+  netEUR: number;
+  vatEUR: number;
+};
+
+export type ManualBillingWeekdayPoint = {
+  weekday: number;
+  entries: number;
+  grossEUR: number;
+  netEUR: number;
+  vatEUR: number;
+};
+
+export type ManualBillingVatRateRow = {
+  rate: number;
+  entries: number;
+  grossEUR: number;
+  netEUR: number;
+  vatEUR: number;
+};
+
+export type ManualBillingPayload = {
+  tag: string;
+  from: string;
+  to: string;
+  bucket: AffluenceBucket;
+  history: AffluenceHistory;
+  totals: ManualBillingTotals;
+  previous: ManualBillingTotals & { from: string; to: string };
+  deltaPercent: { entries: number | null; grossEUR: number | null; netEUR: number | null; vatEUR: number | null };
+  series: ManualBillingSeriesPoint[];
+  weekday: ManualBillingWeekdayPoint[];
+  vatBreakdown: ManualBillingVatRateRow[];
+  /** True when the range has more entries than the latest-200 list shows. */
+  entriesTruncated?: boolean;
+  entries: ManualBillingEntry[];
+};
+
+/** Success payload plus the standard APIError branch (discriminated by `success`). */
+export type ManualBillingResponse = APISuccess<ManualBillingPayload> | APIError;
+
+export type ManualBillingCreateInput = {
+  date: string;
+  /** Signed amount: negative entries subtract from every total. */
+  amount: number;
+  includesVat: boolean;
+  /** Only meaningful when `includesVat`; the backend defaults it to 10%. */
+  vatRate?: number;
+};
+
+export type ManualBillingCreateResponse = APISuccess<{ tag: string; entry: ManualBillingEntry }> | APIError;
+
+export type ManualBillingSeasonalWeek = {
+  entries: number;
+  grossEUR: number;
+  netEUR: number;
+  vatEUR: number;
+};
+
+export type ManualBillingSeasonalMonth = ManualBillingSeasonalWeek & {
+  month: number;
+  weeks: ManualBillingSeasonalWeek[];
+};
+
+export type ManualBillingSeasonalYear = ManualBillingSeasonalWeek & {
+  year: number;
+  partial: boolean;
+  /** Gross delta against the previous listed year (null when there is none). */
+  deltaPercentGross: number | null;
+  /** True when an unfinished season compared the previous year only up to the same date. */
+  deltaToDate: boolean;
+  months: ManualBillingSeasonalMonth[];
+};
+
+export type ManualBillingSeasonalPayload = {
+  tag: string;
+  months: number[];
+  today: string;
+  history: AffluenceHistory;
+  years: ManualBillingSeasonalYear[];
+};
+
+export type ManualBillingSeasonalResponse = APISuccess<ManualBillingSeasonalPayload> | APIError;
+
 export type MenuVisibilityItem = {
   menuKey: string;
   menuName: string;
@@ -845,6 +953,8 @@ export type GroupMenuV2 = MenuPublicSEO & {
   // editor/preview split of this menu id, hydrated from the menu REST and
   // written only over the group-menus-v2 socket.
   editor_preview_open?: boolean;
+  /** Coordination id: menu_reorder_settings_v1 - absent means both enabled. */
+  reorder_settings?: MenuReorderSettings;
   settings: GroupMenuV2Settings;
   sections: GroupMenuV2Section[];
 };
@@ -910,8 +1020,16 @@ export type MenuSpecialDate = {
   prereserva_enabled: boolean;
 };
 
+// Coordination id: menu_reorder_settings_v1
+export type MenuReorderSettings = {
+  sections_reorder_enabled: boolean;
+  dishes_reorder_enabled: boolean;
+};
+
 export type DishCatalogItem = {
   id: number;
+  /** "menu" = dish reused from another menu section (library search). */
+  source?: "menu";
   title: string;
   description: string;
   allergens: string[];
@@ -2589,6 +2707,12 @@ export type SpecialDateSettings = {
    */
   custom_notice: string;
   prereserva_enabled: boolean;
+  /**
+   * Bookings for this date only through the restaurant's WhatsApp: the public
+   * wizard shows a WhatsApp notice instead of the time / party selectors.
+   * Coordination id: special_date_whatsapp_only_v1
+   */
+  whatsapp_only?: boolean;
   max_per_table_enabled: boolean;
   max_per_table: number | null;
   /**

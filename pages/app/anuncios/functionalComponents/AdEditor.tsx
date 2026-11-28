@@ -292,16 +292,31 @@ export function AdEditor({ mode, adId, initialAd = null, initialTab = "diseno" }
 
   const saveRef = useRef(save);
   saveRef.current = save;
+  const saveTimer = useRef(0);
+  /**
+   * Saves once the focused field has committed its pending draft: the field
+   * is blurred (the draft is committed on blur) and the save waits one tick,
+   * so the committed value is already part of the design that is persisted.
+   * Coordination id: builder_commit_flush_v1.
+   */
+  const saveWithCommit = useCallback(() => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => void saveRef.current(), 0);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        void saveRef.current();
+        saveWithCommit();
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    return () => {
+      window.clearTimeout(saveTimer.current);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [saveWithCommit]);
 
   // Every image of the design lives in the ad's CDN folder: a new ad is saved
   // in place first to get its id. Failures are told here (toast) and rethrown.
@@ -379,7 +394,7 @@ export function AdEditor({ mode, adId, initialAd = null, initialTab = "diseno" }
   const builderPage = draft?.kind === "multiple" ? (currentStep ? "step" : "cards") : "single";
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 pb-24 sm:pb-0 lg:min-h-0 lg:flex-1 lg:pb-0" aria-label="Editor de anuncio" data-testid="ad-editor" data-coord-id="ads_html_editor_v1">
+    <section className="flex min-w-0 flex-col gap-5 pb-24 sm:pb-0 lg:min-h-0 lg:flex-1 lg:pb-0" aria-label="Editor de anuncio" data-testid="ad-editor" data-coord-id="ads_html_editor_v1">
       <h2 className="sr-only" data-testid="ad-editor-heading">Editor de anuncio</h2>
       <AdEditorHeader
         name={meta.name}
@@ -394,7 +409,7 @@ export function AdEditor({ mode, adId, initialAd = null, initialTab = "diseno" }
         backHref={LIST_HREF}
         onBack={() => void navigate(LIST_HREF)}
         onNameChange={(name) => setMeta((m) => ({ ...m, name }))}
-        onSave={() => void save()}
+        onSave={saveWithCommit}
         onDelete={() => setConfirm({ kind: "delete" })}
       />
 
@@ -423,7 +438,7 @@ export function AdEditor({ mode, adId, initialAd = null, initialTab = "diseno" }
       ) : (
         <>
           {tab === "diseno" && (
-            <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1" role="tabpanel" aria-label="Diseño" data-testid="ad-tabpanel-design">
+            <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:flex-1" role="tabpanel" aria-label="Diseño" data-testid="ad-tabpanel-design">
               <div className="eb-scope flex flex-wrap items-center gap-2" data-testid="ad-pages">
                 <Segmented<RestaurantAdDesignKind>
                   label="Tipo de anuncio"
