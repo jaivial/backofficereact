@@ -372,12 +372,16 @@
 
 /* A1 (QA round 2): with the warning under the picker, keep the "Hora" label
    aligned with the picker instead of centred on the whole column. */
+/* C1 (QA round 4): with the warning shown, "Hora" sits centred above the
+   picker like "Fecha" and "Pax", so picker and label share the same x axis. */
 .bo-bookingField--time:has(.bo-hourFullInlineWarn) {
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .bo-bookingField--time:has(.bo-hourFullInlineWarn) > .bo-label {
-  margin-top: 9px;
+  text-align: center !important;
 }
 
 
