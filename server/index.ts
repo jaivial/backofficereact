@@ -162,6 +162,9 @@ function proxyTimeoutForPath(pathname: string): number {
   // up to 3 attempts at 45 s each (google_reviews_quality_v1); the full sync is
   // detached server-side and never waits here.
   if (path.includes("/google-reviews/")) return 5 * 60_000;
+  // hour_split_realtime_v1: REST streaming (SSE) stays open while the page
+  // is; the backend heartbeats every 15 s and EventSource reconnects itself.
+  if (path.endsWith("/stream")) return 24 * 60 * 60_000;
   return 30_000;
 }
 

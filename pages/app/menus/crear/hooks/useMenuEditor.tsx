@@ -178,6 +178,8 @@ export type UseMenuEditorReturn = {
   importantInfo: string[];
   menuPreviewImageBusy: boolean;
   saveState: SaveState;
+  /** Coordination id: menu_config_save_toast_v1 - any config-tab writer reports here. */
+  reportSaveState: (state: SaveState) => void;
   busy: boolean;
   hydrated: boolean;
   mobileTab: "editor" | "preview";
@@ -457,6 +459,7 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
   const [menuPreviewAIGenerating, setMenuPreviewAIGenerating] = useState<boolean>(initialMenuPreviewState.menuPreviewAIGenerating);
   const [menuPreviewImageBusy, setMenuPreviewImageBusy] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const beverageSavePendingRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
@@ -1231,14 +1234,22 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
         if (weekdayPatch) {
           setMenuWeekdays((prev) => ({ ...prev, ...weekdayPatch }));
           setMenuWeekdayBusy(false);
+          if (type === "weekday_saved") setSaveState("saved");
+          if (type === "weekday_error") setSaveState("error");
           if (type === "menu_weekdays" || type === "weekday_saved" || type === "weekday_error") return;
         }
         if (type === "weekday_error") {
           setMenuWeekdayBusy(false);
+          setSaveState("error");
           return;
         }
         if (type === "beverage_options" || type === "beverage_error") {
           applyBeverageOptions(payload);
+          // menu_config_save_toast_v1: ack of a beverage mutation sent from this tab.
+          if (beverageSavePendingRef.current) {
+            beverageSavePendingRef.current = false;
+            setSaveState(type === "beverage_error" ? "error" : "saved");
+          }
           return;
         }
         // Coordination id: special_menu_sections_image_state_v1 (background
@@ -2190,11 +2201,14 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
     setMenuSpecialDateState(option ? { id: option.id, date: option.date, title: option.title, is_active: option.is_active, prereserva_enabled: option.prereserva_enabled } : null);
     if (!menuId) return;
     setMenuVisibilityBusy(true);
+    setSaveState("saving");
     try {
       const res = await api.menus.gruposV2.setSpecialMenuVisibility(menuId, { special_date_id: option ? option.id : 0 });
       if (!res.success) throw new Error(res.message || "No se pudo guardar la fecha especial");
+      setSaveState("saved");
       console.log("[checkpoint] special_menu_date_persisted", `special_date_id=${option?.id ?? 0}`);
     } catch (e) {
+      setSaveState("error");
       pushToast({ kind: "error", title: "Error", message: e instanceof Error ? e.message : "No se pudo guardar la fecha especial" });
     } finally {
       setMenuVisibilityBusy(false);
@@ -2215,11 +2229,14 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
     }
     if (!menuId) return;
     setSpecialPrincipalesBusy(true);
+    setSaveState("saving");
     try {
       const res = await api.menus.gruposV2.setSpecialPrincipalesEnabled(menuId, enabled);
       if (!res.success) throw new Error(res.message || "No se pudo guardar");
+      setSaveState("saved");
       console.log("[checkpoint] special_menu_principales_toggled", `enabled=${enabled}`);
     } catch (e) {
+      setSaveState("error");
       setSpecialPrincipalesEnabledState(!enabled);
       pushToast({ kind: "error", title: "Error", message: e instanceof Error ? e.message : "No se pudo guardar" });
     } finally {
@@ -2286,6 +2303,7 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
     setSpecialPrincipalesRequiredState(next.principalesRequired);
     if (!menuId) return;
     setSpecialGroupBookingBusy(true);
+    setSaveState("saving");
     try {
       const res = await api.menus.gruposV2.setSpecialGroupBooking(menuId, {
         group_menu_enabled: next.groupMenuEnabled,
@@ -2294,8 +2312,10 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
       if (!res.success) throw new Error(res.message || "No se pudo guardar");
       setSpecialGroupMenuEnabledState(res.group_menu_enabled);
       setSpecialPrincipalesRequiredState(res.principales_required);
+      setSaveState("saved");
       console.log("[checkpoint] special_menu_group_booking_saved", `group_menu_enabled=${res.group_menu_enabled}`, `principales_required=${res.principales_required}`);
     } catch (e) {
+      setSaveState("error");
       setSpecialGroupMenuEnabledState(previous.groupMenuEnabled);
       setSpecialPrincipalesRequiredState(previous.principalesRequired);
       pushToast({ kind: "error", title: "Error", message: e instanceof Error ? e.message : "No se pudo guardar" });
@@ -2329,15 +2349,20 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
     if (!menuId) return;
     specialCtaSaveTimer.current = setTimeout(() => {
       setSpecialCtaBusy(true);
+      setSaveState("saving");
       const { enabled, label, action, menu_id, whatsapp_phone, whatsapp_message, special_date_id } = next;
       void api.menus.gruposV2.putSpecialMenuCta(menuId, { enabled, label, action, menu_id, whatsapp_phone, whatsapp_message, special_date_id })
         .then((res) => {
           if (!res.success) throw new Error(res.message || "No se pudo guardar el botón reservar");
           const { href, opens_new_tab, website_base_url, target_date } = res.special_cta;
           setSpecialCta((cur) => ({ ...cur, href, opens_new_tab, website_base_url, target_date }));
+          setSaveState("saved");
           console.log("[checkpoint] special_menu_cta_persisted", `action=${action}`, `enabled=${enabled}`);
         })
-        .catch((e) => pushToast({ kind: "error", title: "Error", message: e instanceof Error ? e.message : "No se pudo guardar el boton reservar" }))
+        .catch((e) => {
+          setSaveState("error");
+          pushToast({ kind: "error", title: "Error", message: e instanceof Error ? e.message : "No se pudo guardar el boton reservar" });
+        })
         .finally(() => setSpecialCtaBusy(false));
     }, 600);
   }, [api, menuId, pushToast]);
@@ -2517,6 +2542,7 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
     let correlationId = "";
     try { correlationId = window.sessionStorage.getItem("vcCorrelationId") || ""; } catch { correlationId = ""; }
     try {
+      setSaveState("saving");
       ws.send(JSON.stringify({ type: "weekday_set", menu_id: menuId, weekday: key, available, correlation_id: correlationId }));
     } catch { /* ignore */ }
     // Named observation point: frontend sent a websocket mutation.
@@ -2551,12 +2577,16 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
 
   const setBeverageOptionSelected = useCallback((optionId: number, selected: boolean) => {
     setBeverageOptions((prev) => prev.map((option) => (option.id === optionId ? { ...option, selected } : option)));
+    beverageSavePendingRef.current = true;
+    setSaveState("saving");
     sendBeverageMessage({ type: "beverage_set", option_id: optionId, selected });
   }, [sendBeverageMessage]);
 
   const createBeverageOption = useCallback((name: string) => {
     const trimmed = name.trim();
     if (!trimmed) return;
+    beverageSavePendingRef.current = true;
+    setSaveState("saving");
     sendBeverageMessage({ type: "beverage_create", name: trimmed });
   }, [sendBeverageMessage]);
 
@@ -2566,6 +2596,8 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
 
   const confirmBeverageOptionDelete = useCallback(() => {
     if (!beverageDeleteTarget) return;
+    beverageSavePendingRef.current = true;
+    setSaveState("saving");
     sendBeverageMessage({ type: "beverage_delete", option_id: beverageDeleteTarget.id });
     setBeverageDeleteTarget(null);
   }, [beverageDeleteTarget, sendBeverageMessage]);
@@ -2834,7 +2866,7 @@ export function useMenuEditor(options: { embedded?: boolean } = {}): UseMenuEdit
     sections, includedCoffee, beverageType, beveragePrice, beverageHasSupplement, beverageSupplementPrice,
     beverageOptions, menuWeekdays, menuWeekdayBusy, beverageModalOpen, beverageDeleteTarget,
     minPartySize, mainLimit, mainLimitNum, comments, importantInfo, menuPreviewImageBusy,
-    saveState, busy, hydrated, mobileTab, desktopPreviewOpen, desktopPreviewDocked,
+    saveState, reportSaveState: setSaveState, busy, hydrated, mobileTab, desktopPreviewOpen, desktopPreviewDocked,
     previewThemeConfig, previewThemeLoading, allergenModal, searchTerms, searchResults,
     sectionLoadingState, menuAITracker, dishImageTarget, dishImageAdvisorDraft, dishImageAdvisorBusy,
     dishImageCropDraft, dishImageBusy, menuPreviewImageAdvisorDraft, menuPreviewImageAdvisorBusy,
