@@ -5,7 +5,7 @@ import type { createClient } from "../../../api/client";
 import { hoursOverCapacity, useHourSplitDay } from "./hourFullWarning";
 
 // Coordination id: hour_split_realtime_v1 - reservas day page: live list of the
-// reparto-por-hora slots already above 100 % occupancy for the shown date.
+// reparto-por-hora slots at 100 % occupancy or more for the shown date.
 
 export function HourOverCapacityAlert({ api, date }: { api: ReturnType<typeof createClient>; date: string }) {
   const cfg = useHourSplitDay(api, date, true);
@@ -16,7 +16,7 @@ export function HourOverCapacityAlert({ api, date }: { api: ReturnType<typeof cr
       <TriangleAlert size={18} aria-hidden="true" data-testid="reservas-hour-over-alert-icon" />
       <div className="bo-hourOverAlertText" data-slot="reservas-hour-over-alert-text">
         <strong data-slot="reservas-hour-over-alert-title">
-          {over.length === 1 ? "Franja horaria por encima del 100% de aforo" : "Franjas horarias por encima del 100% de aforo"}
+          {over.length === 1 ? "Franja horaria con el aforo completo (100% o más)" : "Franjas horarias con el aforo completo (100% o más)"}
         </strong>
         <span className="bo-hourOverAlertList" data-slot="reservas-hour-over-alert-list">
           {over.map((o) => (
