@@ -43,7 +43,7 @@ export function Topbar({
 
   const restaurantOptions = useMemo(() => {
     const list = session?.restaurants ?? [];
-    return list.map((r) => ({ value: String(r.id), label: r.name }));
+    return list.map((r) => ({ value: String(r.id), label: r.name, icon: <Store size={14} strokeWidth={1.8} /> }));
   }, [session?.restaurants]);
 
   const onRestaurantChange = useCallback(
@@ -153,7 +153,7 @@ export function Topbar({
       <div className="bo-actions bo-topbarActions" data-slot="topbar-actions">
         {session?.restaurants?.length ? (
           <span
-            className={cn("bo-topbarRestaurant", session.restaurants.length === 1 && "bo-topbarRestaurant--single")}
+            className="bo-topbarRestaurant"
             data-slot="topbar-restaurant"
           >
             <Select

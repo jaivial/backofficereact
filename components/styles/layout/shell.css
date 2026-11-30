@@ -281,6 +281,7 @@ html:has(.bo-app--page) { overflow: clip; }
   }
 
   .bo-app.bo-app--page .bo-title {
+    font-size: var(--bo-text-lg);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -291,8 +292,25 @@ html:has(.bo-app--page) { overflow: clip; }
     width: auto;
   }
 
-  .bo-topbarRestaurant--single {
+  /* Selector de restaurante compacto: icono + nombre truncado. */
+  .bo-app.bo-app--page .bo-topbarRestaurant .bo-selectLabel {
+    max-width: 56px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bo-app.bo-app--page .bo-topbarRestaurant .bo-selectBtn {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+
+  .bo-app.bo-app--page .bo-topbarRestaurant .bo-selectChev {
     display: none;
+  }
+
+  .bo-app.bo-app--page .bo-topbarActions {
+    gap: 6px;
   }
 }
 
