@@ -27,6 +27,8 @@ export type ProductForm = {
   noindex: boolean;
   jsonldEnabled: boolean;
   isActive: boolean;
+  /** Orden en el catálogo: no se edita aquí pero se conserva al guardar (QA prod 2026-12-01: se reseteaba a 0). */
+  sortOrder: number;
 };
 
 export const DEFAULT_CONDITIONS = [
@@ -63,6 +65,7 @@ export function emptyForm(): ProductForm {
     noindex: false,
     jsonldEnabled: true,
     isActive: false,
+    sortOrder: 0,
   };
 }
 
@@ -93,6 +96,7 @@ export function formFromProduct(p: GiftCardProduct): ProductForm {
     noindex: Boolean(p.seo?.noindex),
     jsonldEnabled: p.seo?.jsonldEnabled ?? true,
     isActive: Boolean(p.isActive),
+    sortOrder: p.sortOrder ?? 0,
   };
 }
 
@@ -128,6 +132,7 @@ export function formToInput(f: ProductForm): GiftCardProductInput {
     conditionsMd: n.conditionsMd,
     imageUrl: n.imageUrl,
     isActive: n.isActive,
+    sortOrder: n.sortOrder,
     seo: {
       title: n.seoTitle,
       description: n.seoDescription,

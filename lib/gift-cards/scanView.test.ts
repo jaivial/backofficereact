@@ -16,4 +16,11 @@ describe("scanView", () => {
     expect(scanView("already_used", true).canOverride).toBe(false);
     expect(scanView("not_found", true).canOverride).toBe(false);
   });
+
+  it("shows a voided card as voided, never redeemable", () => {
+    const v = scanView("voided", true);
+    expect(v.title).toBe("Tarjeta anulada");
+    expect(v.canRedeem).toBe(false);
+    expect(v.canOverride).toBe(false);
+  });
 });

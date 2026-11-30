@@ -138,7 +138,8 @@ export type ScanResultKind =
   | "holiday_not_allowed"
   | "menu_not_included"
   | "not_found"
-  | "pending_payment";
+  | "pending_payment"
+  | "voided";
 
 export type ScanRules = {
   allowHolidays?: boolean;
