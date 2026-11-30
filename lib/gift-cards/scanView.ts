@@ -18,6 +18,7 @@ export const SCAN_VIEWS: Record<ScanViewKey, ScanView> = {
   menu_not_included: { tone: "warning", title: "Menú no incluido", icon: "utensils", canRedeem: false, canOverride: true },
   not_found: { tone: "danger", title: "QR no válido", icon: "x", canRedeem: false, canOverride: false },
   pending_payment: { tone: "warning", title: "Pago pendiente", icon: "clock", canRedeem: false, canOverride: false },
+  voided: { tone: "danger", title: "Tarjeta anulada", icon: "ban", canRedeem: false, canOverride: false },
 };
 
 export function scanView(result: ScanViewKey, isAdmin: boolean): ScanView {

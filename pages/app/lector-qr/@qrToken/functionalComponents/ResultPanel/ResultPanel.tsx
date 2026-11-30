@@ -35,6 +35,7 @@ function subtitleFor(view: ScanViewKey, data: ScanResponse): string {
   if (view === "redeemed") return `Marcada como usada · ${formatDateTime(c?.redeemedAt ?? nowMadridIso())}`;
   if (view === "already_used") return `Canjeada el ${formatDateTime(c?.redeemedAt)}${c?.redeemedByName ? ` por ${c.redeemedByName}` : ""}`;
   if (view === "not_found") return "No corresponde a ninguna tarjeta de este restaurante.";
+  if (view === "voided") return "Esta tarjeta fue anulada y no se puede canjear.";
   if (view === "holiday_not_allowed")
     return `${data.rules?.holidayName ? `Hoy es festivo (${data.rules.holidayName})` : "Hoy es festivo"} y esta tarjeta no lo permite. Un admin puede forzar el canje.`;
   if (view === "expired") return `Caducó el ${formatDateTime(c?.expiresAt)}.`;
