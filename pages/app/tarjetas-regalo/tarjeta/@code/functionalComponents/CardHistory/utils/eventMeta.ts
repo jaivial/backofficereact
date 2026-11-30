@@ -5,6 +5,10 @@ type Meta = { label: string; tone: "success" | "info" | "danger" | "warning" | "
 const MAP: Record<string, Meta> = {
   paid: { label: "Pagada", tone: "success", icon: "paid" },
   "order.paid": { label: "Pagada", tone: "success", icon: "paid" },
+  order_paid: { label: "Pagada", tone: "success", icon: "paid" },
+  order_created: { label: "Compra creada", tone: "neutral", icon: "paid" },
+  scanned: { label: "Escaneada", tone: "info", icon: "blocked" },
+  card_redeemed: { label: "Canjeada", tone: "success", icon: "redeemed" },
   email_sent: { label: "Email enviado", tone: "info", icon: "email" },
   email_read: { label: "Email abierto", tone: "info", icon: "email" },
   email_failed: { label: "Email fallido", tone: "danger", icon: "email" },

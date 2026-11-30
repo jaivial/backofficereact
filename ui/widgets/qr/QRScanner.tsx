@@ -22,7 +22,7 @@ export function QRScanner({ onDecode, onClose, hint = "Apunta al QR de la tarjet
   return (
     <div
       className={cn("relative w-full overflow-hidden rounded-[22px] bg-gradient-to-br from-[#3a332e] to-[#15161b]", className)}
-      style={{ aspectRatio: "3 / 4" }}
+      style={{ aspectRatio: "1 / 1", maxHeight: "72vh" }}
       data-ui="qr-scanner"
       data-state={state}
       data-testid="qr-scanner"

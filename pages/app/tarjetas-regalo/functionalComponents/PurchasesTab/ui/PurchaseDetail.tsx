@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { AlertTriangle, CircleCheck, Download, Loader2, Send, Ticket, Undo2, X } from "lucide-react";
+import { AlertTriangle, CircleCheck, Download, ExternalLink, Loader2, Send, Ticket, Undo2, X } from "lucide-react";
 import type { GiftCardOrder } from "../../../../../../api/gift-cards-types";
-import { formatBooking, formatCents, formatDateTime, ORDER_STATUS_META } from "../../../../../../lib/gift-cards/format";
+import { CARD_STATUS_META, formatBooking, formatCents, formatDateTime, ORDER_STATUS_META } from "../../../../../../lib/gift-cards/format";
 import { cn } from "../../../../../../ui/shadcn/utils";
 import { BTN } from "../../../../../../ui/lib/toneClasses";
 import { TonePill } from "../../../../../../ui/feedback/TonePill";
@@ -114,7 +114,7 @@ export function PurchaseDetail({ order: o, basePath, busy, notice, onClose, onRe
                     {c.productName}
                   </span>
                   <span className="block truncate font-mono text-[11px] text-bo-faint" data-slot="pd-card-meta">
-                    {c.code} · {c.status === "used" ? `Canjeada ${formatDateTime(c.redeemedAt)}${c.redeemedByName ? ` · ${c.redeemedByName}` : ""}` : c.status === "available" ? "Disponible" : c.status}
+                    {c.code} · {c.status === "used" ? `Canjeada ${formatDateTime(c.redeemedAt)}${c.redeemedByName ? ` · ${c.redeemedByName}` : ""}` : (CARD_STATUS_META[c.status]?.label ?? c.status)}
                   </span>
                 </span>
               </a>
@@ -131,6 +131,11 @@ export function PurchaseDetail({ order: o, basePath, busy, notice, onClose, onRe
         <button type="button" className={cn(BTN.base, BTN.secondary)} onClick={() => onResend("email")} disabled={Boolean(busy) || o.status !== "paid"} data-slot="pd-resend-email">
           <Send size={14} aria-hidden="true" /> Reenviar email
         </button>
+        {o.customerUrl ? (
+          <a href={o.customerUrl} target="_blank" rel="noreferrer" className={cn(BTN.base, BTN.secondary, "no-underline")} data-slot="pd-customer-link" data-testid="customer-url">
+            <ExternalLink size={14} aria-hidden="true" /> Abrir enlace cliente
+          </a>
+        ) : null}
         {o.receiptPdfUrl ? (
           <a href={o.receiptPdfUrl} target="_blank" rel="noreferrer" className={cn(BTN.base, BTN.secondary, "no-underline")} data-slot="pd-pdf">
             <Download size={14} aria-hidden="true" /> Descargar PDF

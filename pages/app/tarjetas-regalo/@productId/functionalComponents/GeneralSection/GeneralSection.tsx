@@ -4,9 +4,9 @@ import { SectionCard } from "../../../../../../ui/layout/SectionCard";
 import { TextField } from "../../../../../../ui/inputs/TextField";
 import { ImageUploadBunny } from "../../../../../../ui/inputs/ImageUploadBunny";
 
-type Props = Pick<ProductEditor, "form" | "update" | "errors">;
+type Props = Pick<ProductEditor, "form" | "update" | "errors" | "uploadProductImage">;
 
-export function GeneralSection({ form, update, errors }: Props) {
+export function GeneralSection({ form, update, errors, uploadProductImage }: Props) {
   const people = Number(form.peoplePerCard) || 0;
   const hint = useMemo(() => `${form.maxPerOrder} tarjetas × ${people} = ${form.maxPerOrder * people} comensales`, [form.maxPerOrder, people]);
   const num = useCallback((k: "peoplePerCard" | "validityMonths" | "maxPerOrder") => (v: string) => update(k, Math.max(0, Math.floor(Number(v) || 0))), [update]);
@@ -40,11 +40,11 @@ export function GeneralSection({ form, update, errors }: Props) {
           rows={2}
           value={form.description}
           onChange={(e) => update("description", e.target.value)}
-          className="w-full resize-y rounded-[10px] border border-solid border-bo-border-2 bg-bo-surface-3 p-3 text-sm text-bo-fg focus:outline-none focus:ring-2 focus:ring-bo-accent"
+          className="w-full resize-y rounded-[10px] font-[inherit] border border-solid border-bo-border-2 bg-bo-surface-3 p-3 text-sm text-bo-fg focus:outline-none focus:ring-2 focus:ring-bo-accent"
           data-slot="general-description-input"
         />
       </div>
-      <ImageUploadBunny className="mt-3" value={form.imageUrl} onChange={(v) => update("imageUrl", v)} />
+      <ImageUploadBunny className="mt-3" value={form.imageUrl} onChange={(v) => update("imageUrl", v)} onUpload={uploadProductImage} />
     </SectionCard>
   );
 }

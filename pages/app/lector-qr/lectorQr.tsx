@@ -22,7 +22,7 @@ export default function LectorQrPage() {
         {cameraOn ? (
           <QRScanner onDecode={route} onClose={close} enabled={!navigating} />
         ) : (
-          <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-3 rounded-[22px] border border-solid border-bo-border bg-bo-surface" data-slot="lector-camera-off">
+          <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-[22px] border border-solid border-bo-border bg-bo-surface" data-slot="lector-camera-off">
             <Camera size={28} className="text-bo-muted" aria-hidden="true" />
             <button type="button" className={cn(BTN.base, BTN.primary)} onClick={open} data-slot="lector-camera-open">
               Activar cámara

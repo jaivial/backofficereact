@@ -4,9 +4,12 @@
  */
 import type {
   GiftCard,
+  GiftCardDelivery,
+  GiftCardEvent,
   GiftCardOrder,
   GiftCardProduct,
   GiftCardProductInput,
+  GiftCardRedemption,
   GiftCardStats,
   Holiday,
   ScanResponse,
@@ -30,7 +33,7 @@ export function createGiftCardsApi(opts: Opts = {}) {
 
   async function call<T>(path: string, init: RequestInit = {}): Promise<GCResult<T>> {
     const headers = new Headers(init.headers ?? {});
-    if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
+    if (typeof init.body === "string" && !headers.has("content-type")) headers.set("content-type", "application/json");
     if (!isBrowser && opts.cookieHeader) headers.set("cookie", opts.cookieHeader);
     try {
       const res = await fetchImpl(baseUrl + path, { ...init, headers, ...(isBrowser ? { credentials: "include" as const } : {}) });
@@ -53,6 +56,29 @@ export function createGiftCardsApi(opts: Opts = {}) {
 
   const body = (v: unknown) => JSON.stringify(v);
 
+  type OrderDetailRaw = {
+    order: GiftCardOrder;
+    cards?: GiftCard[];
+    deliveries?: GiftCardDelivery[];
+    events?: GiftCardEvent[];
+    customerUrl?: string | null;
+    cardsCount?: number;
+    redeemedCount?: number;
+  };
+  /** El backend devuelve cards/deliveries/events/customerUrl al nivel raíz: se integran en el pedido. */
+  const mergeOrder = (r: OrderDetailRaw): GiftCardOrder => {
+    const cards = (r.cards ?? r.order?.cards ?? []).map((c, i, all) => ({ ...c, index: c.index ?? i + 1, total: c.total ?? all.length }));
+    return {
+      ...r.order,
+      cards,
+      deliveries: r.deliveries ?? r.order?.deliveries ?? [],
+      events: r.events ?? r.order?.events ?? [],
+      customerUrl: r.customerUrl ?? r.order?.customerUrl ?? null,
+      cardsCount: r.cardsCount ?? r.order?.cardsCount ?? cards.length,
+      redeemedCount: r.redeemedCount ?? r.order?.redeemedCount,
+    };
+  };
+
   return {
     products: {
       list: () => call<{ products: GiftCardProduct[] }>(`${BASE}/products`),
@@ -73,15 +99,24 @@ export function createGiftCardsApi(opts: Opts = {}) {
         const qs = sp.toString();
         return call<{ orders: GiftCardOrder[]; total?: number; page?: number }>(`${BASE}/orders${qs ? `?${qs}` : ""}`);
       },
-      get: (id: number) => call<{ order: GiftCardOrder }>(`${BASE}/orders/${id}`),
+      async get(id: number): Promise<GCResult<{ order: GiftCardOrder }>> {
+        const res = await call<OrderDetailRaw>(`${BASE}/orders/${id}`);
+        if (!res.success) return res;
+        return { success: true, order: mergeOrder(res) };
+      },
       resend: (id: number, channel: "email" | "whatsapp") => call<{}>(`${BASE}/orders/${id}/resend`, { method: "POST", body: body({ channel }) }),
       refund: (id: number) => call<{ order?: GiftCardOrder }>(`${BASE}/orders/${id}/refund`, { method: "POST", body: body({}) }),
     },
     cards: {
-      get: (code: string) =>
-        call<{ card: GiftCard; order: GiftCardOrder | null; events?: GiftCardOrder["events"]; rules?: ScanResponse["rules"] }>(
-          `${BASE}/cards/${encodeURIComponent(code)}`,
-        ),
+      async get(code: string): Promise<GCResult<{ card: GiftCard; order: GiftCardOrder | null; events: GiftCardEvent[]; rules: ScanResponse["rules"] }>> {
+        const res = await call<OrderDetailRaw & { card: GiftCard; rules?: ScanResponse["rules"] }>(`${BASE}/cards/${encodeURIComponent(code)}`);
+        if (!res.success) return res;
+        const order = res.order ? mergeOrder(res) : null;
+        const fromList = order?.cards?.find((c) => c.id === res.card.id);
+        const card = { ...res.card, index: fromList?.index, total: fromList?.total };
+        const events = (order?.events ?? []).filter((e) => !(e as { giftCardId?: number | null }).giftCardId || (e as { giftCardId?: number }).giftCardId === card.id);
+        return { success: true, card, order, events, rules: res.rules ?? null };
+      },
       scan: (qrToken: string) => call<ScanResponse>(`${BASE}/scan/${encodeURIComponent(qrToken)}`),
       redeem: (id: number, p: { override?: boolean; reason?: string } = {}) =>
         call<{ card: GiftCard }>(`${BASE}/cards/${id}/redeem`, { method: "POST", body: body(p) }),
@@ -89,8 +124,36 @@ export function createGiftCardsApi(opts: Opts = {}) {
       void: (id: number) => call<{ card: GiftCard }>(`${BASE}/cards/${id}/void`, { method: "POST", body: body({}) }),
     },
     stats: () => call<GiftCardStats>(`${BASE}/stats`),
+    redemptions: (p: { date?: string; page?: number } = {}) => {
+      const sp = new URLSearchParams();
+      if (p.date) sp.set("date", p.date);
+      if (p.page) sp.set("page", String(p.page));
+      const qs = sp.toString();
+      return call<{ items: GiftCardRedemption[]; total: number; page: number; pageSize: number }>(`${BASE}/redemptions${qs ? `?${qs}` : ""}`);
+    },
+    async upload(file: File, kind: "product" | "og"): Promise<GCResult<{ url: string }>> {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("kind", kind);
+      return call<{ url: string }>(`${BASE}/uploads`, { method: "POST", body: fd });
+    },
     stripe: {
-      status: () => call<StripeConnectStatusData>("/api/admin/stripe/connect/status"),
+      async status(): Promise<GCResult<StripeConnectStatusData>> {
+        const res = await call<{ connect?: Record<string, unknown> } & Record<string, unknown>>("/api/admin/stripe/connect/status");
+        if (!res.success) return res;
+        const c = (res.connect ?? res) as Record<string, any>;
+        return {
+          success: true,
+          connected: Boolean(c.connected),
+          demo: Boolean(c.demo),
+          status: c.status,
+          accountId: c.account_id ?? c.accountId ?? null,
+          chargesEnabled: Boolean(c.charges_enabled ?? c.chargesEnabled),
+          payoutsEnabled: Boolean(c.payouts_enabled ?? c.payoutsEnabled),
+          detailsSubmitted: Boolean(c.details_submitted ?? c.detailsSubmitted),
+          dashboardUrl: c.dashboard_url ?? c.dashboardUrl ?? null,
+        };
+      },
       onboarding: () => call<{ url: string }>("/api/admin/stripe/connect/onboarding", { method: "POST", body: body({}) }),
     },
     holidays: {

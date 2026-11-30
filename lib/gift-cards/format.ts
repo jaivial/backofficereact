@@ -61,8 +61,8 @@ export const DELIVERY_META: Record<DeliveryState, { label: string; tone: Tone }>
   retrying: { label: "Reintentando", tone: "warning" },
 };
 
-export function productStatus(p: { isActive?: boolean; archivedAt?: string | null }): { label: string; tone: Tone } {
-  if (p.archivedAt) return { label: "Archivada", tone: "warning" };
+export function productStatus(p: { isActive?: boolean; archivedAt?: string | null; archived?: boolean }): { label: string; tone: Tone } {
+  if (p.archived || p.archivedAt) return { label: "Archivada", tone: "warning" };
   if (p.isActive) return { label: "Publicada", tone: "success" };
   return { label: "Borrador", tone: "neutral" };
 }

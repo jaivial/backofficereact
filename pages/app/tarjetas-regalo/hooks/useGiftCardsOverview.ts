@@ -17,19 +17,18 @@ export function useGiftCardsOverview(api: GiftCardsApi) {
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: null }));
     const stripe = await api.stripe.status();
-    if (!stripe.success) {
-      setState((s) => ({ ...s, loading: false, error: stripe.message }));
-      return;
-    }
-    if (!stripe.chargesEnabled) {
+    if (stripe.success && !stripe.chargesEnabled) {
       setState({ loading: false, error: null, stripe, stats: null, products: [] });
       return;
     }
     const [stats, products] = await Promise.all([api.stats(), api.products.list()]);
+    // Estado de Connect ilegible (p.ej. sin vault en local): el backend aplica su propio gating
+    // (fallback restaurant_stripe_accounts), así que no bloqueamos el módulo.
+    const stripeData: StripeConnectStatusData = stripe.success ? stripe : { chargesEnabled: true, status: "unknown" };
     setState({
       loading: false,
       error: !products.success ? products.message : null,
-      stripe,
+      stripe: stripeData,
       stats: stats.success ? stats : null,
       products: products.success ? products.products ?? [] : [],
     });

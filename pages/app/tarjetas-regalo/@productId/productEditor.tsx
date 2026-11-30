@@ -22,8 +22,7 @@ export default function ProductEditorPage() {
 
   const onTab = useCallback((k: EditorTab) => {
     setTab(k);
-    if (k === "seo") return;
-    const anchor = EDITOR_TABS.find((t) => t.key === k)?.anchor;
+    const anchor = k === "seo" ? "product-editor-top" : EDITOR_TABS.find((t) => t.key === k)?.anchor;
     requestAnimationFrame(() => document.getElementById(anchor ?? "")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }, []);
 
@@ -37,7 +36,7 @@ export default function ProductEditorPage() {
 
   const isSeo = tab === "seo";
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-4 p-4 md:p-6" data-ui="product-editor" data-testid="product-editor">
+    <div id="product-editor-top" className="mx-auto flex w-full max-w-[1320px] flex-col gap-4 p-4 md:p-6" data-ui="product-editor" data-testid="product-editor">
       <div className="flex flex-col gap-1" data-slot="editor-head">
         <a href={`${basePath}/tarjetas-regalo`} className="inline-flex items-center gap-1 text-xs text-bo-muted no-underline" data-slot="editor-back">
           <ChevronLeft size={14} aria-hidden="true" /> Tarjetas regalo / {productId ? "Editar" : "Nueva"}
@@ -47,10 +46,10 @@ export default function ProductEditorPage() {
           {ed.form.name || "Nueva tarjeta"}
         </h1>
       </div>
-      <PillTabs tabs={tabs} value={tab} onChange={onTab} ariaLabel="Secciones del editor" className="sticky top-0 z-10 -mx-1 bg-bo-bg/90 px-1 py-1 backdrop-blur" />
+      <PillTabs tabs={tabs} value={tab} onChange={onTab} ariaLabel="Secciones del editor" className="sticky top-0 z-10 -mx-1 bg-bo-bg px-1 py-1" />
       {isSeo ? (
         <>
-          <SeoSection form={ed.form} update={ed.update} errors={ed.errors} restaurantName={restaurantName} />
+          <SeoSection form={ed.form} update={ed.update} errors={ed.errors} restaurantName={restaurantName} uploadOgImage={ed.uploadOgImage} />
           <div className="max-w-sm" data-slot="editor-seo-save">
             <PreviewAside {...ed} isNew={!productId} showPreview={false} />
           </div>
@@ -58,7 +57,7 @@ export default function ProductEditorPage() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" data-slot="editor-grid">
           <div className="flex min-w-0 flex-col gap-4" data-slot="editor-main">
-            <GeneralSection form={ed.form} update={ed.update} errors={ed.errors} />
+            <GeneralSection form={ed.form} update={ed.update} errors={ed.errors} uploadProductImage={ed.uploadProductImage} />
             <ConditionsSection form={ed.form} update={ed.update} />
             <BookingSection form={ed.form} update={ed.update} holidays={ed.holidays} />
             <MenusSection form={ed.form} update={ed.update} menus={ed.menus} />

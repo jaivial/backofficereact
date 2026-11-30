@@ -53,12 +53,12 @@ export default function TarjetasRegaloPage() {
         <StripeGate onConnect={ov.connect} connecting={ov.connecting} />
       ) : ov.stripe ? (
         <>
-          {tab === "tarjetas" ? <StripeConnectStatus chargesEnabled accountId={ov.stripe.accountId} dashboardUrl={ov.stripe.dashboardUrl} /> : null}
+          {tab === "tarjetas" && ov.stripe.status !== "unknown" ? <StripeConnectStatus chargesEnabled accountId={ov.stripe.accountId} dashboardUrl={ov.stripe.dashboardUrl} /> : null}
           {tab === "tarjetas" ? <KpiGrid stats={ov.stats} /> : null}
           <PillTabs tabs={tabs} value={tab} onChange={changeTab} ariaLabel="Secciones de tarjetas regalo" />
           {tab === "tarjetas" ? <ProductsTab products={ov.products} basePath={basePath} onToggleActive={ov.setActive} /> : null}
           {tab === "compras" ? <PurchasesTab api={api} basePath={basePath} onTotal={setOrdersTotal} /> : null}
-          {tab === "canjes" ? <RedemptionsTab basePath={basePath} /> : null}
+          {tab === "canjes" ? <RedemptionsTab api={api} basePath={basePath} /> : null}
         </>
       ) : null}
     </div>

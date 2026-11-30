@@ -29,7 +29,9 @@ export function useProductEditor(api: GiftCardsApi, productId: number | null, ba
       if (cancelled) return;
       if (prod && !prod.success) setError(prod.message);
       if (prod && prod.success) setForm(formFromProduct(prod.product));
-      if (menuRes.success) setMenus(menuRes.menus);
+      const own = prod && prod.success ? prod.product.menus ?? [] : [];
+      const list = menuRes.success ? menuRes.menus ?? [] : [];
+      setMenus(Array.from(new Map([...own, ...list].map((m) => [m.id, m] as const)).values()));
       const all = [...(h1.success ? h1.holidays ?? [] : []), ...(h2.success ? h2.holidays ?? [] : [])];
       setHolidays(Array.from(new Map(all.map((h) => [`${h.date}-${h.scope}`, h] as const)).values()));
       setLoading(false);
@@ -85,7 +87,24 @@ export function useProductEditor(api: GiftCardsApi, productId: number | null, ba
     else window.location.assign(`${basePath}/tarjetas-regalo`);
   }, [api, basePath, productId]);
 
-  return { form, update, menus, holidays, loading, saving, dirty, error, notice, errors: showErrors ? errors : {}, save, archive };
+  const uploadProductImage = useCallback(
+    async (file: File) => {
+      const res = await api.upload(file, "product");
+      if (!res.success) throw new Error(res.message);
+      return res.url;
+    },
+    [api],
+  );
+  const uploadOgImage = useCallback(
+    async (file: File) => {
+      const res = await api.upload(file, "og");
+      if (!res.success) throw new Error(res.message);
+      return res.url;
+    },
+    [api],
+  );
+
+  return { form, update, uploadProductImage, uploadOgImage, menus, holidays, loading, saving, dirty, error, notice, errors: showErrors ? errors : {}, save, archive };
 }
 
 export type ProductEditor = ReturnType<typeof useProductEditor>;

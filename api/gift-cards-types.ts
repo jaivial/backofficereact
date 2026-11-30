@@ -36,6 +36,7 @@ export type GiftCardProduct = {
   seo: GiftCardSeo;
   isActive?: boolean;
   archivedAt?: string | null;
+  archived?: boolean;
   sortOrder?: number;
   soldCount?: number;
 };
@@ -85,7 +86,7 @@ export type GiftCardEvent = {
   id: number;
   type: string;
   actor?: string | null;
-  payload?: Record<string, unknown> | null;
+  payload?: unknown;
   createdAt: string;
 };
 
@@ -115,6 +116,19 @@ export type GiftCardOrder = {
   deliveries?: GiftCardDelivery[];
   cards?: GiftCard[];
   events?: GiftCardEvent[];
+  customerUrl?: string | null;
+  items?: { productId: number; productName: string; quantity: number; unitPriceCents: number; peoplePerCard: number }[];
+};
+
+export type GiftCardRedemption = {
+  cardId: number;
+  code: string;
+  productName: string;
+  people: number;
+  redeemedAt: string;
+  redeemedByName: string;
+  override: boolean;
+  reason: string;
 };
 
 export type ScanResultKind =
@@ -129,7 +143,7 @@ export type ScanResultKind =
 export type ScanRules = {
   allowHolidays?: boolean;
   holidayExceptions?: string[];
-  menus?: string[];
+  menus?: (string | { id: number; name: string })[];
   holidayName?: string | null;
   message?: string | null;
   canOverride?: boolean;
@@ -150,7 +164,10 @@ export type GiftCardStats = {
   redeemedToday: number;
 };
 
+/** Normalizado desde GET /api/admin/stripe/connect/status → {connect:{charges_enabled,...}}. */
 export type StripeConnectStatusData = {
+  demo?: boolean;
+  status?: string;
   connected?: boolean;
   accountId?: string | null;
   chargesEnabled: boolean;
@@ -167,6 +184,7 @@ export type Holiday = {
   name: string;
   scope: HolidayScope;
   restaurantId?: number | null;
+  global?: boolean;
 };
 
 export type SelectableMenu = { id: number; name: string };

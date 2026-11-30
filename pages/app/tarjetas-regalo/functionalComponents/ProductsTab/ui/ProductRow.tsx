@@ -19,7 +19,7 @@ export function ProductRow({ product: p, href, onToggleActive }: ProductRowProps
     [p],
   );
   const onToggle = useCallback((v: boolean) => onToggleActive(p.id, v), [onToggleActive, p.id]);
-  const archived = Boolean(p.archivedAt);
+  const archived = Boolean(p.archived || p.archivedAt);
 
   return (
     <li
@@ -46,7 +46,7 @@ export function ProductRow({ product: p, href, onToggleActive }: ProductRowProps
           </span>
           <TonePill tone={status.tone}>{status.label}</TonePill>
           <span className="ml-auto text-[11px] text-bo-faint" data-slot="product-sold-mobile">
-            {p.soldCount ?? 0} vendidas
+            {p.soldCount != null ? `${p.soldCount} vendidas` : ""}
           </span>
         </span>
       </a>
@@ -57,7 +57,7 @@ export function ProductRow({ product: p, href, onToggleActive }: ProductRowProps
         <TonePill tone={status.tone}>{status.label}</TonePill>
       </span>
       <span className="hidden w-20 text-[11px] text-bo-faint md:inline" data-slot="product-sold">
-        {p.soldCount ?? 0} vendidas
+        {p.soldCount != null ? `${p.soldCount} vendidas` : ""}
       </span>
       <Switch checked={Boolean(p.isActive)} onChange={onToggle} disabled={archived} aria-label={`Publicar ${p.name}`} data-slot="product-active" />
       <a href={href} className="hidden h-8 w-8 place-items-center rounded-lg text-bo-muted md:grid" aria-label={`Editar ${p.name}`} data-slot="product-edit">

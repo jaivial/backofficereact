@@ -18,6 +18,9 @@ export const ROLE_SECTION_ACCESS: Record<string, BOSection[]> = {
   barista: ["fichaje", "horarios"],
 };
 
+// Secciones nuevas aún sin clave en el RBAC del backend: se rigen por el rol si no vienen explícitas.
+const ROLE_ONLY_SECTIONS: BOSection[] = ["tarjetas_regalo", "lector_qr"];
+
 const ROLE_LABELS: Record<string, string> = {
   root: "Root",
   admin: "Admin",
@@ -75,6 +78,9 @@ export function hasRoleSectionAccess(
   const role = normalizeRole(roleRaw);
   if ((role === "root" || role === "admin") && (section === "stock" || section === "pos" || section === "estadisticas" || section === "campanas")) return true;
   const explicit = normalizeSectionAccess(sectionAccessRaw);
+  if (ROLE_ONLY_SECTIONS.includes(section) && !explicit.includes(section)) {
+    return (ROLE_SECTION_ACCESS[role] ?? []).includes(section);
+  }
   if (explicit.length > 0) return explicit.includes(section);
   return (ROLE_SECTION_ACCESS[role] ?? []).includes(section);
 }

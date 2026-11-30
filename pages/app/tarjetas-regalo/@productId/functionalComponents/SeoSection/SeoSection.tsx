@@ -9,10 +9,10 @@ import { ImageUploadBunny } from "../../../../../../ui/inputs/ImageUploadBunny";
 import { SerpPreview } from "../../../../../../ui/widgets/SerpPreview";
 import { seoChecklist } from "../../lib/productForm";
 
-type Props = Pick<ProductEditor, "form" | "update" | "errors"> & { restaurantName: string };
+type Props = Pick<ProductEditor, "form" | "update" | "errors" | "uploadOgImage"> & { restaurantName: string };
 
 /** B2b · pestaña SEO: metadatos + OG + indexación | SERP + checklist. */
-export function SeoSection({ form, update, errors, restaurantName }: Props) {
+export function SeoSection({ form, update, errors, restaurantName, uploadOgImage }: Props) {
   const checks = useMemo(() => seoChecklist(form), [form]);
   const title = form.seoTitle || `Tarjeta regalo: ${form.name} | ${restaurantName}`;
   const url = form.canonicalUrl || `https://${restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, "")}.com/tarjetas-regalo/${form.slug}`;
@@ -42,7 +42,7 @@ export function SeoSection({ form, update, errors, restaurantName }: Props) {
           </div>
         </SectionCard>
         <SectionCard title="Compartir (Open Graph)">
-          <ImageUploadBunny value={form.ogImageUrl} onChange={(v) => update("ogImageUrl", v)} />
+          <ImageUploadBunny value={form.ogImageUrl} onChange={(v) => update("ogImageUrl", v)} onUpload={uploadOgImage} />
         </SectionCard>
         <SectionCard title="Indexación">
           <div className="flex flex-col gap-2" data-slot="seo-index">
