@@ -12,6 +12,7 @@ export function voucherProps(card: GiftCard) {
     code: card.code,
     dedication: card.recipientName || card.senderName ? `Para: ${card.recipientName ?? "—"} · De: ${card.senderName ?? "—"}${card.dedication ? ` — «${card.dedication}»` : ""}` : card.dedication ?? null,
     qrImageUrl: card.qrImageUrl,
+    qrValue: card.qrUrl || null,
     index: card.index && card.total ? `${card.index}/${card.total}` : null,
     usedLabel: card.status === "used" ? `USADA · ${formatDateTime(card.redeemedAt)}` : null,
   };

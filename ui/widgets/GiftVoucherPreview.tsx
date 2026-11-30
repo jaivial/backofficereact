@@ -1,6 +1,7 @@
 import React from "react";
 import { CalendarDays, Clock, Gift, Users, UtensilsCrossed, CircleCheck } from "lucide-react";
 import { cn } from "../shadcn/utils";
+import { QrCodeSvg } from "./QrCodeSvg";
 
 /* Colores de marca del voucher público (GC/Voucher): no son tokens BO, es la pieza imprimible. */
 const VOUCHER_BG = "#142520";
@@ -15,13 +16,15 @@ export type GiftVoucherPreviewProps = {
   code?: string | null;
   dedication?: string | null;
   qrImageUrl?: string | null;
+  /** Contenido del QR (qrUrl): si no hay imagen en CDN se genera en cliente. */
+  qrValue?: string | null;
   index?: string | null;
   usedLabel?: string | null;
   className?: string;
 };
 
 /** GC/Voucher en el backoffice (preview editor, lector y ficha). */
-export function GiftVoucherPreview({ title, people, menus, booking, expires, code, dedication, qrImageUrl, index, usedLabel, className }: GiftVoucherPreviewProps) {
+export function GiftVoucherPreview({ title, people, menus, booking, expires, code, dedication, qrImageUrl, qrValue, index, usedLabel, className }: GiftVoucherPreviewProps) {
   return (
     <div className={cn("relative overflow-hidden rounded-[26px] p-5 text-white", className)} style={{ background: VOUCHER_BG }} data-ui="gift-voucher-preview">
       <span className="pointer-events-none absolute -right-16 -top-16 h-[200px] w-[200px] rounded-full" style={{ background: VOUCHER_GOLD, opacity: 0.18 }} aria-hidden="true" data-slot="voucher-deco" />
@@ -70,15 +73,17 @@ export function GiftVoucherPreview({ title, people, menus, booking, expires, cod
       ) : null}
       <div className="relative mt-4 flex flex-col items-center rounded-[18px] bg-white p-4" data-slot="voucher-qr-wrap">
         <div className={cn("relative grid aspect-square w-[160px] place-items-center", usedLabel && "opacity-30")} data-slot="voucher-qr">
-          {qrImageUrl ? (
+          {qrValue ? (
+            <QrCodeSvg value={qrValue} className="h-full w-full" title="Código QR de la tarjeta" />
+          ) : qrImageUrl ? (
             <img src={qrImageUrl} alt="Código QR de la tarjeta" className="h-full w-full object-contain" loading="lazy" data-slot="voucher-qr-img" />
           ) : (
             <span
-              className="h-full w-full rounded-md"
-              style={{ background: "repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 16px 16px" }}
-              aria-hidden="true"
+              className="grid h-full w-full place-items-center rounded-md border-2 border-dashed border-black/25 text-center text-[11px] text-black/50"
               data-slot="voucher-qr-placeholder"
-            />
+            >
+              El QR se genera al comprar
+            </span>
           )}
         </div>
         {usedLabel ? (

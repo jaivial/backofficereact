@@ -1,5 +1,5 @@
 import React from "react";
-import { Ban, CircleCheck, CreditCard, Mail, MessageCircle, RotateCcw, Undo2, XCircle } from "lucide-react";
+import { Ban, CircleCheck, CreditCard, Mail, MessageCircle, RotateCcw, ScanQrCode, Undo2, XCircle } from "lucide-react";
 import type { GiftCardEvent } from "../../../../../../../api/gift-cards-types";
 import { formatDateTime } from "../../../../../../../lib/gift-cards/format";
 import { cn } from "../../../../../../../ui/shadcn/utils";
@@ -13,6 +13,7 @@ const ICON: Record<string, React.ReactNode> = {
   whatsapp: <MessageCircle size={14} />,
   redeemed: <CircleCheck size={14} />,
   blocked: <Ban size={14} />,
+  scanned: <ScanQrCode size={14} />,
   unredeemed: <RotateCcw size={14} />,
   voided: <XCircle size={14} />,
   refunded: <Undo2 size={14} />,
