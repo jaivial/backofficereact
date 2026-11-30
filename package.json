@@ -90,6 +90,7 @@
     "jsdom": "^28.1.0",
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.5.26",
+    "jsqr": "^1.4.0",
     "liveline": "0.0.7",
     "lucide-react": "^0.542.0",
     "mammoth": "^1.13.0",
