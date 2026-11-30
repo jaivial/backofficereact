@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import type { GiftCardOrder } from "../../../../../../api/gift-cards-types";
-import { formatCents, formatDateTime, ORDER_STATUS_META } from "../../../../../../lib/gift-cards/format";
+import { formatCents, formatDateTime, ORDER_STATUS_META, plural } from "../../../../../../lib/gift-cards/format";
 import { cn } from "../../../../../../ui/shadcn/utils";
 import { TonePill } from "../../../../../../ui/feedback/TonePill";
 import { DeliveryStatus } from "../../../../../../ui/feedback/DeliveryStatus";
@@ -16,7 +16,7 @@ export function PurchaseRow({ order: o, selected, onSelect }: PurchaseRowProps) 
   const st = ORDER_STATUS_META[o.status] ?? ORDER_STATUS_META.pending;
   const deliveries = useMemo(() => (o.deliveries ?? []).slice(0, 2), [o.deliveries]);
   const sub = useMemo(
-    () => `#${o.number ?? o.id} · ${formatDateTime(o.createdAt)} · ${o.cardsCount ?? 0} tarjetas · ${o.peopleTotal} pers.`,
+    () => `#${o.number ?? o.id} · ${formatDateTime(o.createdAt)} · ${plural(o.cardsCount ?? 0, "tarjeta")} · ${o.peopleTotal} pers.`,
     [o],
   );
   return (
@@ -50,7 +50,7 @@ export function PurchaseRow({ order: o, selected, onSelect }: PurchaseRowProps) 
           ))}
         </span>
         <span className="w-16 text-[11px] text-bo-faint" data-slot="purchase-row-used">
-          {o.status === "paid" ? `${o.redeemedCount ?? 0}/${o.cardsCount ?? 0} usadas` : "—"}
+          {o.status === "paid" ? `${o.redeemedCount ?? 0}/${o.cardsCount ?? 0} ${(o.cardsCount ?? 0) === 1 ? "usada" : "usadas"}` : "—"}
         </span>
         <ChevronRight size={16} className="text-bo-muted" aria-hidden="true" />
       </button>

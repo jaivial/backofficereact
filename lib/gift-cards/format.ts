@@ -130,3 +130,8 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 }
+
+/** "1 tarjeta" / "2 tarjetas". */
+export function plural(n: number, singular: string, pluralForm = singular + "s"): string {
+  return n + " " + (n === 1 ? singular : pluralForm);
+}

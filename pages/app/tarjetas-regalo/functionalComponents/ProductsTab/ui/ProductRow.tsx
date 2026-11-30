@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import type { GiftCardProduct } from "../../../../../../api/gift-cards-types";
-import { formatCents, productStatus } from "../../../../../../lib/gift-cards/format";
+import { formatCents, productStatus, plural } from "../../../../../../lib/gift-cards/format";
 import { cn } from "../../../../../../ui/shadcn/utils";
 import { Switch } from "../../../../../../ui/shadcn/Switch";
 import { TonePill } from "../../../../../../ui/feedback/TonePill";
@@ -46,7 +46,7 @@ export function ProductRow({ product: p, href, onToggleActive }: ProductRowProps
           </span>
           <TonePill tone={status.tone}>{status.label}</TonePill>
           <span className="ml-auto text-[11px] text-bo-faint" data-slot="product-sold-mobile">
-            {p.soldCount != null ? `${p.soldCount} vendidas` : ""}
+            {p.soldCount != null ? plural(p.soldCount, "vendida") : ""}
           </span>
         </span>
       </a>
@@ -57,7 +57,7 @@ export function ProductRow({ product: p, href, onToggleActive }: ProductRowProps
         <TonePill tone={status.tone}>{status.label}</TonePill>
       </span>
       <span className="hidden w-20 text-[11px] text-bo-faint md:inline" data-slot="product-sold">
-        {p.soldCount != null ? `${p.soldCount} vendidas` : ""}
+        {p.soldCount != null ? plural(p.soldCount, "vendida") : ""}
       </span>
       <Switch checked={Boolean(p.isActive)} onChange={onToggle} disabled={archived} aria-label={`Publicar ${p.name}`} data-slot="product-active" />
       <a href={href} className="hidden h-8 w-8 place-items-center rounded-lg text-bo-muted md:grid" aria-label={`Editar ${p.name}`} data-slot="product-edit">

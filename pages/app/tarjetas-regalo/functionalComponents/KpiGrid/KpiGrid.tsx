@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Euro, Gift, ScanQrCode, Ticket } from "lucide-react";
 import type { GiftCardStats } from "../../../../../api/gift-cards-types";
-import { formatCompactCents } from "../../../../../lib/gift-cards/format";
+import { formatCompactCents, plural } from "../../../../../lib/gift-cards/format";
 import { KpiCard } from "../../../../../ui/widgets/KpiCard";
 
 export function KpiGrid({ stats }: { stats: GiftCardStats | null }) {
@@ -14,7 +14,7 @@ export function KpiGrid({ stats }: { stats: GiftCardStats | null }) {
         label: "Pendientes de canjear",
         value: stats ? String(stats.pendingCards) : "—",
         icon: <Ticket size={16} />,
-        hint: stats ? `≈ ${stats.pendingPeople} comensales` : undefined,
+        hint: stats ? `≈ ${plural(stats.pendingPeople, "comensal", "comensales")}` : undefined,
       },
       { key: "today", label: "Canjeadas hoy", value: stats ? String(stats.redeemedToday) : "—", icon: <ScanQrCode size={16} />, hint: undefined },
     ],

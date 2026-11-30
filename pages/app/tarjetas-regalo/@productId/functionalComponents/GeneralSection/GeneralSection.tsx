@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from "react";
+import { plural } from "../../../../../../lib/gift-cards/format";
 import type { ProductEditor } from "../../hooks/useProductEditor";
 import { SectionCard } from "../../../../../../ui/layout/SectionCard";
 import { TextField } from "../../../../../../ui/inputs/TextField";
@@ -8,7 +9,7 @@ type Props = Pick<ProductEditor, "form" | "update" | "errors" | "uploadProductIm
 
 export function GeneralSection({ form, update, errors, uploadProductImage }: Props) {
   const people = Number(form.peoplePerCard) || 0;
-  const hint = useMemo(() => `${form.maxPerOrder} tarjetas × ${people} = ${form.maxPerOrder * people} comensales`, [form.maxPerOrder, people]);
+  const hint = useMemo(() => `${plural(form.maxPerOrder, "tarjeta")} × ${people} = ${plural(form.maxPerOrder * people, "comensal", "comensales")}`, [form.maxPerOrder, people]);
   const num = useCallback((k: "peoplePerCard" | "validityMonths" | "maxPerOrder") => (v: string) => update(k, Math.max(0, Math.floor(Number(v) || 0))), [update]);
   return (
     <SectionCard id="general" title="General" testId="editor-general">

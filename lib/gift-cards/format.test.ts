@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addMonthsIso, formatBooking, formatDate, formatDateTime, nowMadridIso } from "./format";
+import { addMonthsIso, formatBooking, formatDate, formatDateTime, nowMadridIso, plural } from "./format";
+
+describe("plural", () => {
+  it("uses singular only for 1", () => {
+    expect(plural(1, "tarjeta")).toBe("1 tarjeta");
+    expect(plural(2, "tarjeta")).toBe("2 tarjetas");
+    expect(plural(0, "comensal", "comensales")).toBe("0 comensales");
+  });
+});
 
 describe("gift card date formatting (Europe/Madrid)", () => {
   it("treats the backend Z suffix as Madrid wall time (no double conversion)", () => {

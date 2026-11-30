@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import type { GiftCard, GiftCardOrder, ScanRules } from "../../../../../../../api/gift-cards-types";
-import { CARD_STATUS_META, formatDate } from "../../../../../../../lib/gift-cards/format";
+import { CARD_STATUS_META, formatDate, plural } from "../../../../../../../lib/gift-cards/format";
 import { SectionCard } from "../../../../../../../ui/layout/SectionCard";
 import { TonePill } from "../../../../../../../ui/feedback/TonePill";
 
@@ -8,7 +8,7 @@ export function CardDetails({ card, order, rules }: { card: GiftCard; order: Gif
   const st = CARD_STATUS_META[card.status] ?? CARD_STATUS_META.available;
   const rows = useMemo(
     () => [
-      { k: "Tipo", v: `${card.productName} · ${card.peoplePerCard} personas` },
+      { k: "Tipo", v: `${card.productName} · ${plural(card.peoplePerCard, "persona")}` },
       { k: "Estado", v: <TonePill tone={st.tone}>{st.label}</TonePill> },
       { k: "Compra", v: order ? `#${order.number ?? order.id} · ${order.buyerName}${card.index && card.total ? ` · ${card.index}/${card.total}` : ""}` : "—" },
       { k: "Menús válidos", v: card.menus?.length ? card.menus.join(", ") : "Cualquiera" },

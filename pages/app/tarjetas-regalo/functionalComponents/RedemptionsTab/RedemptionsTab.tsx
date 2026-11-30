@@ -6,7 +6,7 @@ import { BTN } from "../../../../../ui/lib/toneClasses";
 import { DateFieldEs } from "../../../../../ui/inputs/DateFieldEs";
 import { TonePill } from "../../../../../ui/feedback/TonePill";
 import { InlineError } from "../../../../../ui/feedback/InlineError";
-import { formatDateTime } from "../../../../../lib/gift-cards/format";
+import { formatDateTime, plural } from "../../../../../lib/gift-cards/format";
 import { useRedemptions } from "./hooks/useRedemptions";
 
 /** Canjes: GET /redemptions?date=&page= */
@@ -21,7 +21,7 @@ export function RedemptionsTab({ api, basePath }: { api: GiftCardsApi; basePath:
       <div className="flex flex-wrap items-center gap-2" data-slot="redemptions-toolbar">
         <DateFieldEs value={date} onChange={setDate} ariaLabel="Filtrar por día" testId="redemptions-date" />
         <span className="text-xs text-bo-muted" data-slot="redemptions-total">
-          {r.total} canjes
+          {plural(r.total, "canje")}
         </span>
         <a href={`${basePath}/lector-qr`} className={cn(BTN.base, BTN.primary, "ml-auto no-underline")} data-slot="redemptions-scan">
           <ScanQrCode size={14} aria-hidden="true" /> Abrir lector

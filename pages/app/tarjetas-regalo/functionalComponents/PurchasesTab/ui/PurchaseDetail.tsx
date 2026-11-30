@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { AlertTriangle, CircleCheck, Download, ExternalLink, Loader2, Send, Ticket, Undo2, X } from "lucide-react";
 import type { GiftCardOrder } from "../../../../../../api/gift-cards-types";
-import { CARD_STATUS_META, formatBooking, formatCents, formatDateTime, ORDER_STATUS_META } from "../../../../../../lib/gift-cards/format";
+import { CARD_STATUS_META, formatBooking, formatCents, formatDateTime, ORDER_STATUS_META, plural } from "../../../../../../lib/gift-cards/format";
 import { cn } from "../../../../../../ui/shadcn/utils";
 import { BTN } from "../../../../../../ui/lib/toneClasses";
 import { TonePill } from "../../../../../../ui/feedback/TonePill";
@@ -29,7 +29,7 @@ export function PurchaseDetail({ order: o, basePath, busy, notice, onClose, onRe
       { k: "Email", v: o.buyerEmail },
       { k: "WhatsApp", v: o.buyerPhone || "—" },
       { k: "Total", v: formatCents(o.totalCents, o.currency) },
-      { k: "Comensales", v: `${o.peopleTotal} (${cards.length} tarjetas)` },
+      { k: "Comensales", v: `${o.peopleTotal} (${plural(cards.length, "tarjeta")})` },
       { k: "Fecha elegida", v: o.bookingDate ? formatBooking(o.bookingDate, o.bookingTime) : "Sin fecha" },
     ],
     [o, cards.length],
@@ -85,7 +85,7 @@ export function PurchaseDetail({ order: o, basePath, busy, notice, onClose, onRe
         <div className="flex flex-wrap items-center gap-3 rounded-[12px] bg-[color-mix(in_srgb,var(--bo-danger)_12%,transparent)] p-3" role="alert" data-slot="pd-failed">
           <AlertTriangle size={16} className="text-bo-danger" aria-hidden="true" />
           <span className="min-w-0 flex-1 text-xs text-bo-fg" data-slot="pd-failed-text">
-            {failed.channel === "whatsapp" ? "WhatsApp" : "Email"}: {failed.lastError || "envío fallido"}. {failed.attempts} intentos.
+            {failed.channel === "whatsapp" ? "WhatsApp" : "Email"}: {failed.lastError || "envío fallido"}. {plural(failed.attempts, "intento")}.
           </span>
           <button type="button" className={cn(BTN.base, BTN.secondary, "h-9")} onClick={() => onResend(failed.channel)} disabled={Boolean(busy)} data-slot="pd-resend-failed">
             {busy === `resend-${failed.channel}` ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />} Reenviar
