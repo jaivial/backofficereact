@@ -2,7 +2,8 @@ import React, { useCallback, useState } from "react";
 import { ChevronLeft, ChevronRight, CircleCheck, Loader2, ScanQrCode, ShieldAlert } from "lucide-react";
 import type { GiftCardsApi } from "../../../../../api/modules/giftCards";
 import { cn } from "../../../../../ui/shadcn/utils";
-import { BTN, FIELD } from "../../../../../ui/lib/toneClasses";
+import { BTN } from "../../../../../ui/lib/toneClasses";
+import { DateFieldEs } from "../../../../../ui/inputs/DateFieldEs";
 import { TonePill } from "../../../../../ui/feedback/TonePill";
 import { InlineError } from "../../../../../ui/feedback/InlineError";
 import { formatDateTime } from "../../../../../lib/gift-cards/format";
@@ -12,14 +13,13 @@ import { useRedemptions } from "./hooks/useRedemptions";
 export function RedemptionsTab({ api, basePath }: { api: GiftCardsApi; basePath: string }) {
   const [date, setDate] = useState("");
   const r = useRedemptions(api, date);
-  const onDate = useCallback((e: React.ChangeEvent<HTMLInputElement>) => setDate(e.target.value), []);
   const prev = useCallback(() => r.setPage((p) => Math.max(1, p - 1)), [r]);
   const next = useCallback(() => r.setPage((p) => p + 1), [r]);
 
   return (
     <div className="flex flex-col gap-3" data-ui="redemptions-tab">
       <div className="flex flex-wrap items-center gap-2" data-slot="redemptions-toolbar">
-        <input type="date" value={date} onChange={onDate} aria-label="Filtrar por día" className={cn(FIELD, "w-auto")} data-slot="redemptions-date" data-testid="redemptions-date" />
+        <DateFieldEs value={date} onChange={setDate} ariaLabel="Filtrar por día" testId="redemptions-date" />
         <span className="text-xs text-bo-muted" data-slot="redemptions-total">
           {r.total} canjes
         </span>
