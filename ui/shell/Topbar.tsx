@@ -152,14 +152,19 @@ export function Topbar({
       </div>
       <div className="bo-actions bo-topbarActions" data-slot="topbar-actions">
         {session?.restaurants?.length ? (
-          <Select
-            value={String(session.activeRestaurantId || session.restaurants[0]?.id || "")}
-            onChange={onRestaurantChange}
-            options={restaurantOptions}
-            size="sm"
-            ariaLabel="Restaurante"
-            menuMinWidthPx={280}
-          />
+          <span
+            className={cn("bo-topbarRestaurant", session.restaurants.length === 1 && "bo-topbarRestaurant--single")}
+            data-slot="topbar-restaurant"
+          >
+            <Select
+              value={String(session.activeRestaurantId || session.restaurants[0]?.id || "")}
+              onChange={onRestaurantChange}
+              options={restaurantOptions}
+              size="sm"
+              ariaLabel="Restaurante"
+              menuMinWidthPx={280}
+            />
+          </span>
         ) : null}
 
         <ThemeToggle />

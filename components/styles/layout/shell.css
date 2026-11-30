@@ -260,6 +260,42 @@ html:has(.bo-app--page) { overflow: clip; }
   z-index: 170;
 }
 
+.bo-topbarRestaurant {
+  display: contents;
+}
+
+/* Cabecera compacta en móvil: título y acciones en una sola fila (gana a toast.css por especificidad). */
+@media (max-width: 520px) {
+  .bo-app.bo-app--page .bo-topbar {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .bo-app.bo-app--page .bo-topbarHeading,
+  .bo-app.bo-app--page .bo-topbarHeading--actionsInline {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    padding-top: 0;
+    padding-right: 0;
+  }
+
+  .bo-app.bo-app--page .bo-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bo-app.bo-app--page .bo-topbarActions {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .bo-topbarRestaurant--single {
+    display: none;
+  }
+}
+
 .bo-actionBtn {
   width: 36px;
   height: 36px;
