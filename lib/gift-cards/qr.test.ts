@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isGiftCode, normalizeGiftCode, parseQrPayload } from "./qr";
 
-const TOKEN = "0190f3b2-7c1a-7d22-9a1b-1234567890ab";
+const TOKEN = "0190f3b2-7c1a-7d22-9a1b-1234567890ab"; // gitleaks:allow (fake UUIDv7 test token)
 
 describe("parseQrPayload", () => {
   it("routes a gift card QR url to the lector subpage", () => {
