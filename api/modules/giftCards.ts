@@ -26,12 +26,26 @@ type Opts = { baseUrl?: string; cookieHeader?: string; fetchImpl?: typeof fetch 
 
 const BASE = "/api/admin/gift-cards";
 
+/** GETs idénticos en vuelo se comparten (evita la doble petición de StrictMode/efectos duplicados). */
+const inflightGets = new Map<string, Promise<unknown>>();
+
 export function createGiftCardsApi(opts: Opts = {}) {
   const baseUrl = (opts.baseUrl ?? "").replace(/\/+$/, "");
   const fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const isBrowser = typeof window !== "undefined";
 
-  async function call<T>(path: string, init: RequestInit = {}): Promise<GCResult<T>> {
+  function call<T>(path: string, init: RequestInit = {}): Promise<GCResult<T>> {
+    const isGet = !init.method || init.method.toUpperCase() === "GET";
+    if (!isGet || !isBrowser) return send<T>(path, init);
+    const key = baseUrl + path;
+    const existing = inflightGets.get(key) as Promise<GCResult<T>> | undefined;
+    if (existing) return existing;
+    const p = send<T>(path, init).finally(() => inflightGets.delete(key));
+    inflightGets.set(key, p);
+    return p;
+  }
+
+  async function send<T>(path: string, init: RequestInit = {}): Promise<GCResult<T>> {
     const headers = new Headers(init.headers ?? {});
     if (typeof init.body === "string" && !headers.has("content-type")) headers.set("content-type", "application/json");
     if (!isBrowser && opts.cookieHeader) headers.set("cookie", opts.cookieHeader);

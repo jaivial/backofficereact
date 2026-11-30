@@ -60,7 +60,7 @@ export default function ProductEditorPage() {
             <GeneralSection form={ed.form} update={ed.update} errors={ed.errors} uploadProductImage={ed.uploadProductImage} />
             <ConditionsSection form={ed.form} update={ed.update} />
             <BookingSection form={ed.form} update={ed.update} holidays={ed.holidays} />
-            <MenusSection form={ed.form} update={ed.update} menus={ed.menus} />
+            <MenusSection form={ed.form} update={ed.update} menus={ed.menus} menusLoaded={ed.menusLoaded} />
           </div>
           <div data-slot="editor-aside">
             <PreviewAside {...ed} isNew={!productId} />

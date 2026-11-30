@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GiftCardsApi } from "../../../../../api/modules/giftCards";
 import type { Holiday, SelectableMenu } from "../../../../../api/gift-cards-types";
-import { slugify } from "../../../../../lib/gift-cards/format";
+import { slugify, todayMadrid } from "../../../../../lib/gift-cards/format";
 import { emptyForm, formFromProduct, formToInput, validateForm, type FormErrors, type ProductForm } from "../lib/productForm";
 
 export function useProductEditor(api: GiftCardsApi, productId: number | null, basePath: string) {
   const [form, setForm] = useState<ProductForm>(emptyForm);
   const [menus, setMenus] = useState<SelectableMenu[]>([]);
+  const [menusLoaded, setMenusLoaded] = useState(true);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -19,7 +20,7 @@ export function useProductEditor(api: GiftCardsApi, productId: number | null, ba
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const year = new Date().getFullYear();
+      const year = Number(todayMadrid().slice(0, 4));
       const [prod, menuRes, h1, h2] = await Promise.all([
         productId ? api.products.get(productId) : Promise.resolve(null),
         api.menus.list(),
@@ -31,6 +32,7 @@ export function useProductEditor(api: GiftCardsApi, productId: number | null, ba
       if (prod && prod.success) setForm(formFromProduct(prod.product));
       const own = prod && prod.success ? prod.product.menus ?? [] : [];
       const list = menuRes.success ? menuRes.menus ?? [] : [];
+      setMenusLoaded(list.length > 0);
       setMenus(Array.from(new Map([...own, ...list].map((m) => [m.id, m] as const)).values()));
       const all = [...(h1.success ? h1.holidays ?? [] : []), ...(h2.success ? h2.holidays ?? [] : [])];
       setHolidays(Array.from(new Map(all.map((h) => [`${h.date}-${h.scope}`, h] as const)).values()));
@@ -104,7 +106,7 @@ export function useProductEditor(api: GiftCardsApi, productId: number | null, ba
     [api],
   );
 
-  return { form, update, uploadProductImage, uploadOgImage, menus, holidays, loading, saving, dirty, error, notice, errors: showErrors ? errors : {}, save, archive };
+  return { form, update, uploadProductImage, uploadOgImage, menus, menusLoaded, holidays, loading, saving, dirty, error, notice, errors: showErrors ? errors : {}, save, archive };
 }
 
 export type ProductEditor = ReturnType<typeof useProductEditor>;
