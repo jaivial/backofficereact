@@ -10,8 +10,8 @@ import { RecentScans } from "./functionalComponents/RecentScans/RecentScans";
 
 /** Q1 · /app/lector-qr */
 export default function LectorQrPage() {
-  const { basePath } = useGiftCardsContext();
-  const { route, error, navigating } = useScannerRouting(basePath);
+  const { api, basePath } = useGiftCardsContext();
+  const { route, error, navigating } = useScannerRouting(api, basePath);
   const [cameraOn, setCameraOn] = useState(true);
   const close = useCallback(() => setCameraOn(false), []);
   const open = useCallback(() => setCameraOn(true), []);
