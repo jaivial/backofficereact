@@ -12,6 +12,8 @@ import {
   Mails,
   Megaphone,
   type LucideIcon,
+  Gift,
+  ScanQrCode,
 } from "lucide-react";
 import { sessionAtom } from "../../state/atoms";
 import { sidebarItemsForRole } from "../../lib/navigation";
@@ -36,6 +38,8 @@ const ICON_MAP: Record<string, LucideIcon> = {
   estadisticas: BarChart3,
   campanas: Mails,
   anuncios: Megaphone,
+  tarjetas_regalo: Gift,
+  lector_qr: ScanQrCode,
 };
 
 function iconForSection(key: string, size = 22, strokeWidth = 1.8): React.ReactNode {
@@ -46,6 +50,8 @@ function iconForSection(key: string, size = 22, strokeWidth = 1.8): React.ReactN
 const MOBILE_NAV_ITEMS: NavItem[] = [
   { key: "backoffice", label: "Inicio", href: "/m/app/backoffice", icon: LayoutDashboard },
   { key: "reservas", label: "Reservas", href: "/m/app/reservas", icon: CalendarDays },
+  { key: "tarjetas_regalo", label: "Regalos", href: "/m/app/tarjetas-regalo", icon: Gift },
+  { key: "lector_qr", label: "Lector QR", href: "/m/app/lector-qr", icon: ScanQrCode },
   { key: "fichaje", label: "Fichaje", href: "/m/app/fichaje", icon: Clock },
   { key: "stock", label: "Stock", href: "/app/stock", icon: Boxes },
   { key: "pos", label: "TPV", href: "/app/pos", icon: MonitorSmartphone },

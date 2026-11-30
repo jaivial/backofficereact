@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarClock, CalendarDays, ClipboardCheck, Ellipsis, FileText, Home, Link, Mails, Megaphone, Settings, ShieldUser, UtensilsCrossed, BarChart3, Receipt, Globe, CookingPot, Boxes, MonitorSmartphone, Server, QrCode as QrCodeIcon } from "lucide-react";
+import { CalendarClock, CalendarDays, ClipboardCheck, Ellipsis, FileText, Home, Link, Mails, Megaphone, Settings, ShieldUser, UtensilsCrossed, BarChart3, Receipt, Globe, CookingPot, Boxes, MonitorSmartphone, Server, QrCode as QrCodeIcon, Gift, ScanQrCode } from "lucide-react";
 import { navigate } from "vike/client/router";
 
 import { sidebarItemsForRole, type SidebarItemKey } from "../../lib/navigation";
@@ -46,6 +46,10 @@ function iconForItem(key: SidebarItemKey, size = 18, strokeWidth = 1.8) {
       return <Megaphone size={size} strokeWidth={strokeWidth} data-ui="sidebar-anuncios-icon" />;
     case "qr":
       return <QrCodeIcon size={size} strokeWidth={strokeWidth} data-ui="sidebar-qr-icon" />;
+    case "tarjetas_regalo":
+      return <Gift size={size} strokeWidth={strokeWidth} data-ui="sidebar-tarjetas-regalo-icon" />;
+    case "lector_qr":
+      return <ScanQrCode size={size} strokeWidth={strokeWidth} data-ui="sidebar-lector-qr-icon" />;
     default:
       return <Settings size={size} strokeWidth={strokeWidth} />;
   }
