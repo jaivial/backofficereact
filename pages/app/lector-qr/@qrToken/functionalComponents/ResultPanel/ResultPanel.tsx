@@ -3,7 +3,7 @@ import { Ban, CalendarX, ChevronRight, CircleCheck, Clock, PartyPopper, ScanQrCo
 import type { ScanResponse } from "../../../../../../api/gift-cards-types";
 import { scanView, type ScanViewKey } from "../../../../../../lib/gift-cards/scanView";
 import { scanRows } from "../../../../../../lib/gift-cards/cardView";
-import { formatDateTime } from "../../../../../../lib/gift-cards/format";
+import { formatDateTime, nowMadridIso } from "../../../../../../lib/gift-cards/format";
 import { cn } from "../../../../../../ui/shadcn/utils";
 import { BTN } from "../../../../../../ui/lib/toneClasses";
 import { ScanResultCard } from "../../../../../../ui/widgets/ScanResultCard";
@@ -32,7 +32,7 @@ export type ResultPanelProps = {
 function subtitleFor(view: ScanViewKey, data: ScanResponse): string {
   const c = data.card;
   if (view === "valid") return "Lista para canjear";
-  if (view === "redeemed") return `Marcada como usada · ${formatDateTime(c?.redeemedAt ?? new Date().toISOString())}`;
+  if (view === "redeemed") return `Marcada como usada · ${formatDateTime(c?.redeemedAt ?? nowMadridIso())}`;
   if (view === "already_used") return `Canjeada el ${formatDateTime(c?.redeemedAt)}${c?.redeemedByName ? ` por ${c.redeemedByName}` : ""}`;
   if (view === "not_found") return "No corresponde a ninguna tarjeta de este restaurante.";
   if (view === "holiday_not_allowed")

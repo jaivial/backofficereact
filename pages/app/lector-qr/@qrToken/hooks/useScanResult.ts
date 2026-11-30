@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GiftCardsApi } from "../../../../../api/modules/giftCards";
 import type { ScanResponse } from "../../../../../api/gift-cards-types";
+import { nowMadridIso } from "../../../../../lib/gift-cards/format";
 import { pushRecentScan } from "../../../../../lib/gift-cards/recentScans";
 import type { ScanViewKey } from "../../../../../lib/gift-cards/scanView";
 
@@ -23,7 +24,7 @@ export function useScanResult(api: GiftCardsApi, token: string) {
     setError(null);
     setData(res);
     setView(res.result);
-    pushRecentScan({ token, code: res.card?.code, label: res.card?.productName ?? "QR no válido", result: res.result, at: new Date().toISOString() });
+    pushRecentScan({ token, code: res.card?.code, label: res.card?.productName ?? "QR no válido", result: res.result, at: nowMadridIso() });
   }, [api, token]);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function useScanResult(api: GiftCardsApi, token: string) {
       }
       setData((d) => (d ? { ...d, card: res.card ?? d.card } : d));
       setView("redeemed");
-      pushRecentScan({ token, code: data.card.code, label: data.card.productName, result: "redeemed", at: new Date().toISOString() });
+      pushRecentScan({ token, code: data.card.code, label: data.card.productName, result: "redeemed", at: nowMadridIso() });
       return true;
     },
     [api, data, token],

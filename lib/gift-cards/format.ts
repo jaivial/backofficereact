@@ -10,29 +10,83 @@ export function formatCompactCents(cents: number, currency = "EUR"): string {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: currency || "EUR", maximumFractionDigits: 0 }).format(v);
 }
 
-function toDate(v?: string | null): Date | null {
+export const RESTAURANT_TZ = "Europe/Madrid";
+
+type WallTime = { y: number; mo: number; d: number; h: number; mi: number };
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Partes de fecha/hora de un instante real en la zona del restaurante. */
+function madridParts(instant: Date): WallTime {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: RESTAURANT_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return { y: get("year"), mo: get("month"), d: get("day"), h: get("hour"), mi: get("minute") };
+}
+
+/**
+ * Lee una fecha del backend como hora de pared de Europe/Madrid, sin doble conversión.
+ * El backend serializa DATETIME (guardados en hora local del restaurante) con sufijo "Z":
+ * ese sufijo NO es UTC real, así que se ignora. Un offset numérico explícito (+01:00) sí es
+ * un instante real y se convierte a Europe/Madrid.
+ */
+export function parseWallTime(v?: string | null): WallTime | null {
   if (!v) return null;
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00` : v);
-  return Number.isNaN(d.getTime()) ? null : d;
+  const m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/);
+  if (!m) return null;
+  const [, y, mo, d, h = "0", mi = "0", off] = m;
+  if (off && off !== "Z") {
+    const inst = new Date(v);
+    return Number.isNaN(inst.getTime()) ? null : madridParts(inst);
+  }
+  return { y: +y, mo: +mo, d: +d, h: +h, mi: +mi };
 }
 
+/** "Ahora" como hora de pared de Madrid, mismo formato que el backend (sin zona). */
+export function nowMadridIso(now: Date = new Date()): string {
+  const p = madridParts(now);
+  return `${p.y}-${pad2(p.mo)}-${pad2(p.d)}T${pad2(p.h)}:${pad2(p.mi)}:00`;
+}
+
+/** Fecha de hoy (YYYY-MM-DD) en Madrid. */
+export function todayMadrid(now: Date = new Date()): string {
+  return nowMadridIso(now).slice(0, 10);
+}
+
+/** Suma meses a una fecha YYYY-MM-DD (calendario, sin zonas). */
+export function addMonthsIso(dateIso: string, months: number): string {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + months, d));
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+
+/** dd/mm/aaaa */
 export function formatDate(v?: string | null): string {
-  const d = toDate(v);
-  return d ? d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+  const p = parseWallTime(v);
+  return p ? `${pad2(p.d)}/${pad2(p.mo)}/${p.y}` : "—";
 }
 
+/** dd/mm/aaaa HH:MM (hora de Madrid) */
 export function formatDateTime(v?: string | null): string {
-  const d = toDate(v);
-  if (!d) return "—";
-  return `${formatDate(v)} ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`;
+  const p = parseWallTime(v);
+  return p ? `${pad2(p.d)}/${pad2(p.mo)}/${p.y} ${pad2(p.h)}:${pad2(p.mi)}` : "—";
 }
+
+const WEEKDAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 export function formatBooking(date?: string | null, time?: string | null): string {
-  const d = toDate(date);
-  if (!d) return "Sin fecha";
-  const wd = d.toLocaleDateString("es-ES", { weekday: "short" });
+  const p = parseWallTime(date);
+  if (!p) return "Sin fecha";
+  const wd = WEEKDAYS[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()];
   const t = time ? ` · ${String(time).slice(0, 5)}` : "";
-  return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${formatDate(date)}${t}`;
+  return `${wd} ${formatDate(date)}${t}`;
 }
 
 export type Tone = "success" | "warning" | "danger" | "neutral" | "accent" | "info";

@@ -5,7 +5,7 @@ import { cn } from "../../../../../../ui/shadcn/utils";
 import { BTN } from "../../../../../../ui/lib/toneClasses";
 import { ToggleRow } from "../../../../../../ui/inputs/ToggleRow";
 import { GiftVoucherPreview } from "../../../../../../ui/widgets/GiftVoucherPreview";
-import { formatDate } from "../../../../../../lib/gift-cards/format";
+import { addMonthsIso, formatDate, todayMadrid } from "../../../../../../lib/gift-cards/format";
 
 type Props = Pick<ProductEditor, "form" | "update" | "menus" | "saving" | "save" | "archive" | "error" | "notice" | "dirty"> & {
   isNew: boolean;
@@ -15,9 +15,7 @@ type Props = Pick<ProductEditor, "form" | "update" | "menus" | "saving" | "save"
 export function PreviewAside({ form, update, menus, saving, save, archive, error, notice, dirty, isNew, showPreview = true }: Props) {
   const menuNames = useMemo(() => menus.filter((m) => form.menuIds.includes(m.id)).map((m) => m.name), [menus, form.menuIds]);
   const expires = useMemo(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() + (form.validityMonths || 12));
-    return formatDate(d.toISOString());
+    return formatDate(addMonthsIso(todayMadrid(), form.validityMonths || 12));
   }, [form.validityMonths]);
   return (
     <aside className="flex flex-col gap-4 lg:sticky lg:top-4" data-ui="preview-aside">

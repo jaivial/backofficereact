@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import type { ProductEditor } from "../../hooks/useProductEditor";
+import { todayMadrid } from "../../../../../../lib/gift-cards/format";
 import { SectionCard } from "../../../../../../ui/layout/SectionCard";
 import { ToggleRow } from "../../../../../../ui/inputs/ToggleRow";
 import { HolidayExceptionsPicker, type HolidayItem } from "../../../../../../ui/inputs/HolidayExceptionsPicker";
@@ -10,9 +11,9 @@ type Props = Pick<ProductEditor, "form" | "update" | "holidays">;
 export function BookingSection({ form, update, holidays }: Props) {
   const items: HolidayItem[] = useMemo(() => holidays.map((h) => ({ date: h.date.slice(0, 10), name: h.name, scope: h.scope })), [holidays]);
   const initialMonth = useMemo(() => {
-    const now = new Date();
-    const upcoming = items.map((i) => i.date).filter((d) => d >= now.toISOString().slice(0, 10)).sort()[0];
-    return (upcoming ?? now.toISOString()).slice(0, 7);
+    const today = todayMadrid();
+    const upcoming = items.map((i) => i.date).filter((d) => d >= today).sort()[0];
+    return (upcoming ?? today).slice(0, 7);
   }, [items]);
   return (
     <>
