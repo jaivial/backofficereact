@@ -79,6 +79,11 @@ export function PurchaseDetail({ order: o, basePath, busy, notice, onClose, onRe
             <DeliveryStatus key={d.id} channel={d.channel} state={d.status} />
           ))}
           {o.receiptPdfUrl ? <DeliveryStatus channel="pdf" state="sent" /> : null}
+          {!(o.deliveries ?? []).length && !o.receiptPdfUrl ? (
+            <p className="m-0 text-xs text-bo-muted" data-slot="pd-deliveries-empty">
+              {o.status === "pending" ? "Sin envíos: se enviarán al confirmarse el pago." : "Sin envíos registrados."}
+            </p>
+          ) : null}
         </div>
       </div>
       {failed ? (
