@@ -7,9 +7,13 @@ const EMPTY: MenuPublicSEO = {
   seo_slug: "", seo_title: "", seo_title_english: "", seo_description: "",
   seo_description_english: "", seo_h1: "", seo_h1_english: "",
   seo_intro: "", seo_intro_english: "", seo_faq: "", seo_faq_english: "",
+  local_intent_title: "", local_intent_title_english: "", local_intent_text: "",
+  local_intent_text_english: "", local_intent_conditions: "", local_intent_conditions_english: "",
 };
 
-const FIELDS: Array<{ key: keyof MenuPublicSEO; label: string; multiline?: boolean }> = [
+type SEOField = { key: keyof MenuPublicSEO; label: string; multiline?: boolean; rows?: number };
+
+const FIELDS: SEOField[] = [
   { key: "seo_title", label: "Title SEO" },
   { key: "seo_title_english", label: "Title SEO (English)" },
   { key: "seo_description", label: "Meta description", multiline: true },
@@ -17,10 +21,22 @@ const FIELDS: Array<{ key: keyof MenuPublicSEO; label: string; multiline?: boole
   { key: "seo_h1", label: "H1 de la página" },
   { key: "seo_h1_english", label: "H1 de la página (English)" },
   // Coordination id: menu_seo_content_v1
-  { key: "seo_intro", label: "Introducción visible (texto SEO bajo el H1)", multiline: true },
-  { key: "seo_intro_english", label: "Introducción visible (English)", multiline: true },
-  { key: "seo_faq", label: "Preguntas frecuentes (pregunta en la primera línea, respuesta debajo; separa cada pregunta con una línea en blanco)", multiline: true },
-  { key: "seo_faq_english", label: "Preguntas frecuentes (English)", multiline: true },
+  { key: "seo_intro", label: "Introducción visible (texto SEO bajo el H1)", multiline: true, rows: 6 },
+  { key: "seo_intro_english", label: "Introducción visible (English)", multiline: true, rows: 6 },
+  { key: "seo_faq", label: "Preguntas frecuentes (pregunta en la primera línea, respuesta debajo; separa cada pregunta con una línea en blanco)", multiline: true, rows: 6 },
+  { key: "seo_faq_english", label: "Preguntas frecuentes (English)", multiline: true, rows: 6 },
+];
+
+// Coordination id: menu_local_intent_content_v1. The template keeps the three
+// navigation buttons; these fields only feed the heading and copy of the
+// local-intent block. They are hidden on fixed-path shared pages (/cafes).
+const LOCAL_INTENT_FIELDS: SEOField[] = [
+  { key: "local_intent_title", label: "Título del bloque local (sobre la carta)" },
+  { key: "local_intent_title_english", label: "Título del bloque local (English)" },
+  { key: "local_intent_text", label: "Texto del bloque local", multiline: true, rows: 5 },
+  { key: "local_intent_text_english", label: "Texto del bloque local (English)", multiline: true, rows: 5 },
+  { key: "local_intent_conditions", label: "Condiciones del bloque local", multiline: true, rows: 5 },
+  { key: "local_intent_conditions_english", label: "Condiciones del bloque local (English)", multiline: true, rows: 5 },
 ];
 
 function slugify(value: string): string {
@@ -114,10 +130,10 @@ export function PublicSEOForm({
           </div>
         )}
         <button className="bo-btn bo-btn--ghost bo-btn--sm" type="button" disabled={!ready || !title.trim() || loading} onClick={generate} data-testid={`${t}-generate`}>Generar propuesta desde el título</button>
-        {FIELDS.map((field) => (
+        {(fixedPath ? FIELDS : FIELDS.concat(LOCAL_INTENT_FIELDS)).map((field) => (
           <div className="bo-field bo-field--full" key={field.key} data-testid={`${t}-field-${field.key}`}>
             <label className="bo-label" htmlFor={`${t}-${field.key}`} data-testid={`${t}-label-${field.key}`}>{field.label}</label>
-            <AutosaveInput id={`${t}-${field.key}`} className={field.multiline ? "bo-input bo-textarea" : "bo-input"} multiline={field.multiline} rows={field.multiline ? (field.key.startsWith("seo_faq") || field.key.startsWith("seo_intro") ? 6 : 3) : undefined} value={draft[field.key] || ""} disabled={!ready || loading} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} data-testid={`${t}-input-${field.key}`} />
+            <AutosaveInput id={`${t}-${field.key}`} className={field.multiline ? "bo-input bo-textarea" : "bo-input"} multiline={field.multiline} rows={field.multiline ? field.rows || 3 : undefined} value={draft[field.key] || ""} disabled={!ready || loading} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} data-testid={`${t}-input-${field.key}`} />
           </div>
         ))}
         <div className="bo-menuWizardActions" data-testid={`${t}-actions`}>
