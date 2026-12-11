@@ -224,6 +224,13 @@ export function BookingEditor({
   // second click during the same tick would still read the old state value and
   // start a second full upload (duplicate drafts + duplicate reservation).
   const uploadingRef = useRef(false);
+  // Synchronous in-flight guard for the whole submit (validation, document
+  // compression/upload and the create/update call). `busy` alone is not
+  // enough: it is only set by the parent once `onSubmit` runs, so a double
+  // click / Enter before that re-render — or while documents are being
+  // prepared — used to start a second submit and duplicate the booking.
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const { upload: uploadDocument, connected: documentsSocketConnected } = useBookingDocumentsSocket({ enabled: showDocumentsSection });
 
   // Reload state if initial changes (booking switch).
@@ -739,7 +746,7 @@ export function BookingEditor({
     return ids;
   }, [documentRows, uploadDocument]);
 
-  const submit = useCallback(async () => {
+  const submitOnce = useCallback(async () => {
     // A click while the previous submit is still uploading would upload the
     // whole set twice; only one of the two runs could claim the drafts.
     if (uploadingRef.current) return;
@@ -885,8 +892,24 @@ export function BookingEditor({
     await onSubmit(payload);
   }, [documentRows, documentsEnabled, documentsSocketConnected, draft, onSubmit, sendToClient, showDocumentsSection, specialDate, uploadDocuments]);
 
+  const submit = useCallback(async () => {
+    if (submittingRef.current || busy) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await submitOnce();
+    } finally {
+      // Released on success and on error alike; after a successful create
+      // the parent keeps `busy` true until it redirects, so the button
+      // stays disabled behind the success overlay.
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  }, [busy, submitOnce]);
+
   const isCreate = submitLabel === "Crear";
-  const submitDisabled = busy || uploadingIndex != null || (isCreate && (!requiredFieldsComplete || !documentsComplete));
+  const submitInFlight = submitting || busy;
+  const submitDisabled = submitInFlight || uploadingIndex != null || (isCreate && (!requiredFieldsComplete || !documentsComplete));
 
   const footerNode = (
     <div
@@ -895,12 +918,13 @@ export function BookingEditor({
       data-slot="booking-editor-actions"
     >
       {onCancel ? (
-        <button className="bo-btn bo-btn--ghost" type="button" onClick={onCancel} disabled={busy} data-slot="booking-editor-cancel">
+        <button className="bo-btn bo-btn--ghost" type="button" onClick={onCancel} disabled={submitInFlight} data-slot="booking-editor-cancel">
           Cerrar
         </button>
       ) : null}
-      <button className="bo-btn bo-btn--primary" type="button" onClick={() => void submit()} disabled={submitDisabled} data-slot="booking-editor-submit">
-        {submitLabel}
+      <button className="bo-btn bo-btn--primary" type="button" onClick={() => void submit()} disabled={submitDisabled} aria-busy={submitInFlight} data-slot="booking-editor-submit">
+        {submitInFlight ? <span className="bo-spinner bo-spinner--sm" aria-hidden="true" data-slot="booking-editor-submit-spinner" /> : null}
+        {submitInFlight ? (isCreate ? "Introduciendo reserva…" : "Guardando…") : submitLabel}
       </button>
       {isCreate && !requiredFieldsComplete ? <div className="bo-bookingEditorRequiredHint" data-slot="booking-editor-required-hint">Por favor rellena los campos obligatorios</div> : null}
     </div>
@@ -916,6 +940,14 @@ export function BookingEditor({
 
   return (
     <>
+      {isCreate && submitting ? (
+        <div className="bo-bookingSubmissionOverlay" role="status" aria-live="polite" data-slot="booking-create-loading-overlay">
+          <div className="bo-bookingSubmissionLoading" data-slot="booking-create-loading-content">
+            <span className="bo-spinner bo-spinner--xl bo-spinner--lila" aria-hidden="true" data-slot="booking-create-loading-spinner" />
+            <span className="bo-bookingSubmissionLoadingText" data-slot="booking-create-loading-text">Introduciendo reserva…</span>
+          </div>
+        </div>
+      ) : null}
       {footerMounted && footerTarget ? createPortal(footerNode, footerTarget) : null}
     <div className={`bo-stack bo-bookingEditor${stickyFooter ? " bo-bookingEditor--stickyFooter" : ""}`} style={{ gap: 14 }} data-slot="bookingEditor-div">
       {formError ? <InlineAlert kind="error" title="Error" message={formError} /> : null}

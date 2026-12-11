@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { usePageContext } from "vike-react/usePageContext";
 
@@ -35,6 +35,10 @@ export default function Page() {
   const api = useMemo(() => createClient({ baseUrl: "" }), []);
 
   const [busy, setBusy] = useState(false);
+  // Second line of defence against duplicate creates: set synchronously on
+  // the first submit and only released if the create fails, so neither a
+  // double click nor Enter behind the success overlay can re-send it.
+  const submittingRef = useRef(false);
   const [floors, setFloors] = useState<ConfigFloor[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [createdBooking, setCreatedBooking] = useState<CreatedBooking | null>(null);
@@ -91,11 +95,15 @@ export default function Page() {
 
   const submit = useCallback(
     async (payload: any) => {
+      if (submittingRef.current) return;
+      submittingRef.current = true;
       setBusy(true);
       setError(null);
       try {
         const res = await api.reservas.create(payload);
         if (!res.success) {
+          submittingRef.current = false;
+          setBusy(false);
           setError(res.message || "No se pudo crear la reserva");
           return;
         }
@@ -127,10 +135,12 @@ export default function Page() {
           rice,
         });
       } catch (e) {
+        // On error the form is usable again; on success `busy` stays true
+        // until the redirect so the booking cannot be introduced twice.
+        submittingRef.current = false;
+        setBusy(false);
         const msg = e instanceof Error ? e.message : "Error creando reserva";
         setError(msg);
-      } finally {
-        setBusy(false);
       }
     },
     [api.reservas, data.date, floors],
@@ -139,14 +149,7 @@ export default function Page() {
   return (
     <section aria-label="Añadir reserva" className="bo-reservaAddPage w-full max-w-[768px]" data-testid="reservas-anadir-page">
       <BookingEditor api={api} initial={initial} busy={busy} submitLabel="Crear" onSubmit={submit} floors={floors} showEventToggle showDocumentsSection showHourFullWarning />
-      {busy ? (
-        <div className="bo-bookingSubmissionOverlay" role="status" aria-live="polite" data-slot="booking-create-loading-overlay">
-          <div className="bo-bookingSubmissionLoading" data-slot="booking-create-loading-content">
-            <span className="bo-spinner bo-spinner--xl bo-spinner--lila" aria-hidden="true" data-slot="booking-create-loading-spinner" />
-            <span className="bo-bookingSubmissionLoadingText" data-slot="booking-create-loading-text">Creando reserva…</span>
-          </div>
-        </div>
-      ) : createdBooking ? (
+      {createdBooking ? (
         <div className="bo-bookingSubmissionOverlay" role="status" aria-live="polite" data-slot="booking-create-success-overlay">
           <div className="bo-bookingSubmissionSuccess" data-slot="booking-create-success-content">
             <CheckCircle2 className="bo-bookingSubmissionSuccessIcon" size={44} strokeWidth={1.8} aria-hidden="true" data-slot="booking-create-success-icon" />
