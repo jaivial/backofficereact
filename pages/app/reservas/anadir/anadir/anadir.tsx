@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePageContext } from "vike-react/usePageContext";
 
 import { createClient } from "../../../../../api/client";
@@ -15,6 +15,7 @@ export default function AnadirPage() {
   const { pushToast } = useToasts();
 
   const [busy, setBusy] = useState(false);
+  const submittingRef = useRef(false);
   const [floors, setFloors] = useState<ConfigFloor[]>([]);
   const [error, setError] = useState<string | null>(null);
   useErrorToast(error);
@@ -62,11 +63,15 @@ export default function AnadirPage() {
 
   const submit = useCallback(
     async (payload: unknown) => {
+      if (submittingRef.current) return;
+      submittingRef.current = true;
       setBusy(true);
       setError(null);
       try {
         const res = await api.reservas.create(payload);
         if (!res.success) {
+          submittingRef.current = false;
+          setBusy(false);
           setError(res.message || "No se pudo crear la reserva");
           return;
         }
@@ -74,10 +79,10 @@ export default function AnadirPage() {
         pushToast({ kind: "success", title: "Creada", message: "Reserva creada" });
         window.location.href = `/app/reservas?date=${encodeURIComponent(String(d))}`;
       } catch (e) {
+        submittingRef.current = false;
+        setBusy(false);
         const msg = e instanceof Error ? e.message : "Error creando reserva";
         setError(msg);
-      } finally {
-        setBusy(false);
       }
     },
     [api.reservas, data.date, pushToast],

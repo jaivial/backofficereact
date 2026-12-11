@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BookingEditor, type BookingEditorDraft } from "./BookingEditor";
@@ -9,6 +9,12 @@ vi.mock("lucide-react", () => ({
   Plus: () => <span data-slot="booking-editor-test-plus" />,
   Trash2: () => <span data-slot="booking-editor-test-trash" />,
   CalendarDays: () => <span data-slot="booking-editor-test-calendar-days" />,
+  PartyPopper: () => <span data-slot="booking-editor-test-party-popper" />,
+  TriangleAlert: () => <span data-slot="booking-editor-test-triangle-alert" />,
+  AlertTriangle: () => <span data-slot="booking-editor-test-alert-triangle" />,
+  Clock3: () => <span data-slot="booking-editor-test-clock" />,
+  ChevronDown: () => <span data-slot="booking-editor-test-chevron-down" />,
+  Search: () => <span data-slot="booking-editor-test-search" />,
 }));
 
 vi.mock("react-country-flag", () => ({
@@ -87,7 +93,7 @@ describe("BookingEditor", () => {
   afterEach(() => vi.useRealTimers());
 
   it("keeps principal delete control beside its placeholder while hiding servings", async () => {
-    const api = {
+    const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) }, 
       menus: {
         grupos: {
           list: async () => ({ success: true, menus: [{ id: 1, menu_title: "Menú", price: 35 }] }),
@@ -108,7 +114,7 @@ describe("BookingEditor", () => {
   });
 
   it("keeps rice delete control beside its placeholder while hiding servings", async () => {
-    const api = {
+    const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) }, 
       menus: {
         grupos: {
           list: async () => ({ success: true, menus: [] }),
@@ -140,7 +146,7 @@ describe("BookingEditor", () => {
   });
 
   it("disables centered create action until required fields are complete", () => {
-    const api = {
+    const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) }, 
       menus: {
         grupos: {
           list: async () => ({ success: true, menus: [] }),
@@ -164,8 +170,53 @@ describe("BookingEditor", () => {
     expect(screen.getByText("Por favor rellena los campos obligatorios")).toBeInTheDocument();
   });
 
-  it("hides add principal after allocated servings reach party size", async () => {
+
+  it("blocks duplicate create submits from the first click until the response arrives", async () => {
     const api = {
+      menus: {
+        grupos: {
+          list: async () => ({ success: true, menus: [] }),
+          get: async () => ({ success: false }),
+        },
+      },
+      arrozTypes: { list: async () => [] },
+      config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) },
+    } as any;
+    const createInitial: BookingEditorDraft = {
+      ...initial,
+      special_menu: false,
+      menu_de_grupo_id: null,
+      principales: [],
+    };
+    let resolveSubmit: () => void = () => {};
+    const onSubmit = vi.fn(
+      () => new Promise<void>((resolve) => { resolveSubmit = resolve; }),
+    );
+
+    render(<BookingEditor api={api} initial={createInitial} busy={false} submitLabel="Crear" onSubmit={onSubmit} />);
+
+    const createButton = screen.getByRole("button", { name: "Crear" });
+    expect(createButton).toBeEnabled();
+
+    // Double click (and a keyboard re-activation) before any response:
+    // only the first submit may go through.
+    fireEvent.click(createButton);
+    fireEvent.click(createButton);
+    fireEvent.keyDown(createButton, { key: "Enter" });
+    fireEvent.click(createButton);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /Introduciendo reserva/ })).toBeDisabled();
+    expect(screen.getByText("Introduciendo reserva…", { selector: "[data-slot='booking-create-loading-text']" })).toBeInTheDocument();
+
+    await act(async () => { resolveSubmit(); });
+
+    // State is restored after the response so an error can be retried.
+    expect(screen.getByRole("button", { name: "Crear" })).toBeEnabled();
+  });
+
+  it("hides add principal after allocated servings reach party size", async () => {
+    const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) }, 
       menus: {
         grupos: {
           list: async () => ({ success: true, menus: [{ id: 1, menu_title: "Menú", price: 35 }] }),
@@ -191,7 +242,7 @@ describe("BookingEditor", () => {
   // ── Footer placement (Issue 1) ────────────────────────────────────
   describe("sticky footer placement", () => {
     it("portals footer into footerContainerRef when stickyFooter is true", async () => {
-      const api = { menus: { grupos: { list: async () => ({ success: true, menus: [] }), get: async () => ({ success: false }) } } } as any;
+      const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) },  menus: { grupos: { list: async () => ({ success: true, menus: [] }), get: async () => ({ success: false }) } } } as any;
       const footerContainer = document.createElement("div");
       const ref = { current: footerContainer };
       const { container } = render(
@@ -217,7 +268,7 @@ describe("BookingEditor", () => {
     });
 
     it("renders footer inline when stickyFooter is false", async () => {
-      const api = { menus: { grupos: { list: async () => ({ success: true, menus: [] }), get: async () => ({ success: false }) } } } as any;
+      const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) },  menus: { grupos: { list: async () => ({ success: true, menus: [] }), get: async () => ({ success: false }) } } } as any;
       const { container } = render(
         <BookingEditor api={api} initial={initial} busy={false} submitLabel="Guardar" onSubmit={async () => {}} />,
       );
@@ -237,7 +288,7 @@ describe("BookingEditor", () => {
   // ── Menu select field label alignment (Issue 3) ──────────────────
   describe("menu select field layout", () => {
     it("wraps 'Seleccionar menú' label and select in a flex-row container for centering", async () => {
-      const api = { menus: { grupos: { list: async () => ({ success: true, menus: [{ id: 1, menu_title: "Menú", price: 35 }] }), get: async () => ({ success: false }) } } } as any;
+      const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) },  menus: { grupos: { list: async () => ({ success: true, menus: [{ id: 1, menu_title: "Menú", price: 35 }] }), get: async () => ({ success: false }) } } } as any;
       render(<BookingEditor api={api} initial={initial} busy={false} submitLabel="Guardar" onSubmit={async () => {}} />);
 
       await act(async () => {
@@ -254,7 +305,7 @@ describe("BookingEditor", () => {
   // ── Arroz selector row alignment (Issue 4) ───────────────────────
   describe("arroz selector row layout", () => {
     it("keeps arroz select and trash icon vertically centered", async () => {
-      const api = {
+      const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) }, 
         menus: { grupos: { list: async () => ({ success: true, menus: [] }), get: async () => ({ success: false }) } },
         arrozTypes: { list: async () => ["Arroz bomba"] },
       } as any;
@@ -284,7 +335,7 @@ describe("BookingEditor", () => {
   // ── bodyClassName prop for custom CSS overrides ───────────────────
   describe("bodyClassName prop", () => {
     it("applies bodyClassName to the ScrollArea wrapper", async () => {
-      const api = { menus: { grupos: { list: async () => ({ success: true, menus: [] }), get: async () => ({ success: false }) } } } as any;
+      const api = { config: { getMobilityDay: async () => ({ success: false }), getSpecialDate: async () => ({ success: false }) },  menus: { grupos: { list: async () => ({ success: true, menus: [] }), get: async () => ({ success: false }) } } } as any;
       const { container } = render(
         <BookingEditor api={api} initial={initial} busy={false} submitLabel="Guardar" bodyClassName="my-scroll-override" onSubmit={async () => {}} />,
       );
