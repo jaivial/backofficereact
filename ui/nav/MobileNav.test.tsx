@@ -32,6 +32,8 @@ vi.mock("lucide-react", () => ({
   Boxes: () => <span data-testid="icon-boxes" />,
   MonitorSmartphone: () => <span data-testid="icon-pos" />,
   BarChart3: () => <span data-testid="icon-estadisticas" />,
+  Gift: () => <span data-testid="icon-gift" />,
+  ScanQrCode: () => <span data-testid="icon-scan" />,
 }));
 
 import { MobileNav } from "./MobileNav";

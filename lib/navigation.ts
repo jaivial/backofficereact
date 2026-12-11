@@ -18,6 +18,8 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { key: "horarios", href: "/app/horarios", label: "Horarios" },
   { key: "fichaje", href: "/app/fichaje", label: "Fichaje" },
   { key: "facturas", href: "/app/facturas", label: "Facturas" },
+  { key: "tarjetas_regalo", href: "/app/tarjetas-regalo", label: "Tarjetas regalo" },
+  { key: "lector_qr", href: "/app/lector-qr", label: "Lector QR" },
   { key: "campanas", href: "/app/campanas", label: "Campañas" },
   { key: "anuncios", href: "/app/anuncios", label: "Anuncios" },
   { key: "qr", href: "/app/qr", label: "QR" },
@@ -45,6 +47,8 @@ const SECTION_HOME: Record<BOSection, string> = {
   estadisticas: "/app/estadisticas",
   estado_cuenta: "/app/estado-cuenta",
   plataforma: "/app/plataforma",
+  tarjetas_regalo: "/app/tarjetas-regalo",
+  lector_qr: "/app/lector-qr",
 };
 
 const SECTION_PRIORITY: BOSection[] = ["reservas", "menus", "comida", "pos", "stock", "miembros", "horarios", "fichaje", "facturas", "campanas", "anuncios", "qr", "estadisticas"];
@@ -74,6 +78,8 @@ export function sectionForPath(pathname: string): BOSection | null {
   if (pathname.startsWith("/app/campanas")) return "campanas";
   if (pathname.startsWith("/app/anuncios")) return "anuncios";
   if (pathname.startsWith("/app/qr")) return "qr";
+  if (pathname.startsWith("/app/tarjetas-regalo")) return "tarjetas_regalo";
+  if (pathname.startsWith("/app/lector-qr")) return "lector_qr";
   return null;
 }
 

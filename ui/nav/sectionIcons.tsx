@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   CookingPot,
   FileText,
+  Gift,
   Globe,
   Link,
   Mails,
@@ -16,6 +17,7 @@ import {
   QrCode,
   Receipt,
   Server,
+  ScanQrCode,
   Settings,
   ShieldUser,
   UtensilsCrossed,
@@ -71,6 +73,10 @@ export function iconForSidebarItemKey(key: SidebarItemKey, options: BOIconOption
       return <Megaphone size={size} strokeWidth={strokeWidth} data-ui="section-anuncios-icon" />;
     case "qr":
       return <QrCode size={size} strokeWidth={strokeWidth} data-ui="section-qr-icon" />;
+    case "tarjetas_regalo":
+      return <Gift size={size} strokeWidth={strokeWidth} />;
+    case "lector_qr":
+      return <ScanQrCode size={size} strokeWidth={strokeWidth} />;
     default:
       return <Settings size={size} strokeWidth={strokeWidth} />;
   }
