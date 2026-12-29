@@ -8,8 +8,6 @@ import type { ContactoContentProps } from "./types/ConfigContacto.types";
 import { Select } from "../../../../../ui/inputs/Select";
 import { Panel } from "../../../../../ui/shell/Panel";
 import { ImageDropInput } from "../../../../../ui/inputs/ImageDropInput";
-import EmailProviderConfigInner from "../EmailProviderConfig/EmailProviderConfig";
-import { useEmailProviderConfig } from "../EmailProviderConfig/hooks/useEmailProviderConfig";
 import { useBranding } from "./hooks/useBranding";
 import { WhatsAppConnection, type ConnState } from "../WhatsAppConnection/WhatsAppConnection";
 import { BookingNotifications } from "../BookingNotifications/BookingNotifications";
@@ -27,7 +25,6 @@ export function ConfigContactoContent({ initialInfo, busy, setBusy, setError, ap
   const [savedInfo, setSavedInfo] = useState<RestaurantInfo>(initialInfo);
   const [savedBrandName, setSavedBrandName] = useState<string | null>(null);
   const isFirstRender = useRef(true);
-  const emailProv = useEmailProviderConfig();
   const branding = useBranding();
   const [logoPreviewNonce, setLogoPreviewNonce] = useState(0);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -414,14 +411,6 @@ export function ConfigContactoContent({ initialInfo, busy, setBusy, setError, ap
         <p className="bo-help" data-slot="config-contacto-email-helper">
           Estos datos aparecen en el email de confirmación.
         </p>
-          <EmailProviderConfigInner
-            config={emailProv.config}
-            setField={emailProv.setField as (key: string, value: unknown) => void}
-            save={emailProv.save}
-            load={emailProv.load}
-            saving={emailProv.saving}
-            pushToast={pushToast as (t: { kind: "success" | "error" | "info" | "warning"; title: string; message?: string }) => void}
-          />
           <div className="bo-sectionSaveRow" data-slot="config-contacto-save-row">
             {contactoDirty ? (
               <button

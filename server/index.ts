@@ -150,6 +150,7 @@ function isAbortError(err: unknown): boolean {
 
 function proxyTimeoutForPath(pathname: string): number {
   const path = pathname.toLowerCase();
+  if (path.startsWith("/webmail/") && !path.endsWith("/stream")) return 125_000;
   if (path.includes("/ai") || path.includes("/generate")) return 10 * 60_000;
   if (path.includes("/image") || path.includes("/import") || path.includes("/documents")) return 2 * 60_000;
   // Voice notes: the sidecar's local whisper answers in ~4 s, but a cold model

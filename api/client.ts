@@ -2541,10 +2541,17 @@ export function createClient(opts: ClientOpts = { baseUrl: "" }) {
           body: JSON.stringify({ website }),
         });
       },
-      async getEmailProviderConfig(): Promise<APISuccess<{ config: import("./types").EmailProviderConfig }> | APIError> {
-        return json("/api/admin/config/email-provider", { method: "GET" });
+      async getEmailProviderConfig(): Promise<APISuccess<{ config?: import("./types").EmailProviderConfig; restaurantId?: number; isComplete: boolean; missingFields: string[] | null }> | APIError> {
+        return json("/api/admin/config/email-provider", { method: "GET", cache: "no-store" });
       },
-      async setEmailProviderConfig(input: Partial<import("./types").EmailProviderConfig>): Promise<APISuccess<{ config: import("./types").EmailProviderConfig }> | APIError> {
+      async checkEmailProviderConfig(input: import("./types").EmailProviderInput): Promise<APISuccess | APIError> {
+        return json("/api/admin/webmail/check", {
+          method: "POST",
+          headers: { "content-type": "application/json", "X-Webmail": "1" },
+          body: JSON.stringify(input),
+        });
+      },
+      async setEmailProviderConfig(input: import("./types").EmailProviderInput): Promise<APISuccess<{ config: import("./types").EmailProviderConfig }> | APIError> {
         return json("/api/admin/config/email-provider", {
           method: "POST",
           headers: { "content-type": "application/json" },
