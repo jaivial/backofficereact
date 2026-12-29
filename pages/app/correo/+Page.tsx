@@ -6,6 +6,9 @@ import { Mailbox } from "../../../ui/mail/Mailbox";
 import { MailStatus } from "../../../ui/mail/MailStatus";
 import "../../../ui/mail/mail.css";
 
+// Render the final mailbox shell during SSR and folder discovery, without starting IMAP operations.
+const loadingBox = { account: "", from: "", folders: [{ name: "INBOX", role: "inbox", unread: 0 }] };
+
 function Inbox({ restaurant }: { restaurant: number }) {
   const box = useQuery({
     queryKey: ["folders", restaurant],
@@ -19,6 +22,8 @@ function Inbox({ restaurant }: { restaurant: number }) {
     enabled: !!box.error && !box.data,
     queryFn: ({ signal }) => mailApi(restaurant).identity(signal),
   });
+  if (!box.data && (!box.error || identity.isFetching))
+    return <Mailbox box={loadingBox} restaurant={restaurant} folderError={null} discovering />;
   if (!box.data && box.error && identity.data)
     return (
       <Mailbox

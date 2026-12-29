@@ -64,7 +64,9 @@ export function Mailbox({
   box,
   restaurant,
   folderError,
+  discovering = false,
 }: {
+  discovering?: boolean;
   box: Account;
   restaurant: number;
   folderError: Error | null;
@@ -84,9 +86,9 @@ export function Mailbox({
   const [submitting, setSubmitting] = useState(false);
   const saved = useRef<MailRef | undefined>(undefined);
   const submission = useRef("");
-  useMailStream(api, inbox ? folder : "", update);
+  useMailStream(api, inbox && !discovering ? folder : "", update);
   const list = useQuery({
-    enabled: !!inbox,
+    enabled: !!inbox && !discovering,
     queryKey: ["list", account, folder, query, filter, page],
     queryFn: ({ signal }) => api.list(folder, query, filter, page, signal),
     refetchInterval: live ? 120000 : 30000,
@@ -227,11 +229,29 @@ export function Mailbox({
         </Button>
       </MailStatus>
     );
+  const reader =
+    current && message && active ? (
+      <MailReader
+        key={`${folder}:${current.uid}`}
+        message={message}
+        onCompose={compose}
+        onAction={(a) => action(a, [current.uid])}
+        onBack={() => update({ current: undefined })}
+        attachmentUrl={download}
+        position={(page - 1) * pageSize + index + 1}
+        total={list.data?.total || 0}
+        canPrev={index > 0}
+        canNext={index >= 0 && index + 1 < rows.length}
+        onStep={(d) => open(rows[index + d])}
+        isTrash={active.role === "trash"}
+      />
+    ) : null;
   return (
     <section
       className="wm-box"
       data-testid="mailbox"
       data-observe="webmail_v1"
+      aria-busy={discovering || list.isLoading}
       data-menu={menu}
       data-detail={!!current || !!mode}
       data-dirty={dirty}
@@ -240,7 +260,7 @@ export function Mailbox({
         {stale ? "Sin actualizar" : live ? "Sincronizado" : "Conectando…"}
       </div>
       {active && (
-        <div className="wm-navigation" inert={!!mode || submitting} data-testid="mail-navigation">
+        <div className="wm-navigation" inert={discovering || !!mode || submitting} data-testid="mail-navigation">
           <MailFolders
             active={active}
             folders={folders}
@@ -260,7 +280,7 @@ export function Mailbox({
             selected={selected}
             onSelect={(selected) => update({ selected })}
             data={list.data}
-            loading={list.isFetching}
+            loading={discovering || list.isFetching}
             error={list.error}
             change={change}
             refresh={refresh}
@@ -279,26 +299,14 @@ export function Mailbox({
             mode={mode}
             message={message}
             from={box.from}
+            reader={reader}
             generate={generate}
             onSubmit={submit}
             onClose={onClose}
             onDirty={setDirty}
           />
         ) : current && message ? (
-          <MailReader
-            key={`${folder}:${current.uid}`}
-            message={message}
-            onCompose={compose}
-            onAction={(a) => action(a, [current.uid])}
-            onBack={() => update({ current: undefined })}
-            attachmentUrl={download}
-            position={(page - 1) * pageSize + index + 1}
-            total={list.data?.total || 0}
-            canPrev={index > 0}
-            canNext={index >= 0 && index + 1 < rows.length}
-            onStep={(d) => open(rows[index + d])}
-            isTrash={active.role === "trash"}
-          />
+          reader
         ) : (
           <>
             <MailStatus
