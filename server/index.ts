@@ -150,6 +150,7 @@ function isAbortError(err: unknown): boolean {
 
 function proxyTimeoutForPath(pathname: string): number {
   const path = pathname.toLowerCase();
+  if (path.startsWith("/webmail/") && !path.endsWith("/stream")) return 125_000;
   if (path.includes("/ai") || path.includes("/generate")) return 10 * 60_000;
   if (path.includes("/image") || path.includes("/import") || path.includes("/documents")) return 2 * 60_000;
   // Voice notes: the sidecar's local whisper answers in ~4 s, but a cold model
@@ -1547,9 +1548,11 @@ async function start() {
   });
 
   if (isProd) {
-    const server = app.listen(port, "0.0.0.0", () => {
+    // Secondary production slots are only reachable through the local proxy.
+    const bind = process.env.NVC_LOOPBACK_ONLY === "1" ? "127.0.0.1" : "0.0.0.0";
+    const server = app.listen(port, bind, () => {
       // eslint-disable-next-line no-console
-      console.log(`[backoffice] listening on http://0.0.0.0:${port} (prod) backend=${backendOrigin}`);
+      console.log(`[backoffice] listening on http://${bind}:${port} (prod) backend=${backendOrigin}`);
     });
     attachFichajeWSProxy(server, backendOrigin);
     return;

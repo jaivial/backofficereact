@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react";
 import { useAtomValue } from "jotai";
 import { usePageContext } from "vike-react/usePageContext";
-import { Building2, LayoutGrid, Phone, UtensilsCrossed, CalendarDays, Scale, Sparkles, Cloud, CreditCard, GitBranch, Star } from "lucide-react";
+import { Building2, LayoutGrid, Phone, UtensilsCrossed, CalendarDays, Scale, Sparkles, Cloud, CreditCard, GitBranch, Star, Mail } from "lucide-react";
+import { hasSectionAccess } from "../../../lib/access-policy";
+import EmailProviderConfig from "./functionalComponents/EmailProviderConfig/EmailProviderConfig";
 
 import { createClient } from "../../../api/client";
 import type { ConfigDefaults, ConfigFloor, RestaurantInfo } from "../../../api/types";
@@ -39,10 +41,11 @@ type PageData = {
   error: string | null;
 };
 
-type ContentTab = "restaurante" | "contacto" | "booking" | "legal-pages" | "ia" | "pipeline" | "cdn" | "stripe" | "resenas";
+type ContentTab = "restaurante" | "contacto" | "booking" | "correo" | "legal-pages" | "ia" | "pipeline" | "cdn" | "stripe" | "resenas";
 
-function resolveContentTab(raw: unknown, isRoot: boolean): ContentTab {
+function resolveContentTab(raw: unknown, isRoot: boolean, canManageMail: boolean): ContentTab {
   const value = String(raw ?? "").trim() as ContentTab;
+  if (value === "correo") return canManageMail ? value : "restaurante";
   if (ROOT_ONLY_CONFIG_CONTENT.includes(value)) return isRoot ? value : "restaurante";
   if (value === "contacto" || value === "booking" || value === "legal-pages" || value === "restaurante") return value;
   return "restaurante";
@@ -175,20 +178,16 @@ export default function Page() {
     },
   );
 
-  const isRoot = (pageContext.bo?.session?.user?.role ?? "") === "root";
-
-  const contentTabFromQuery = pageContext.urlParsed.search.content;
-  const [contentTab, setContentTab] = useState<ContentTab>(() => resolveContentTab(contentTabFromQuery, isRoot));
-
-  useEffect(() => {
-    const allowedTab = resolveContentTab(contentTab, isRoot);
-    if (allowedTab !== contentTab) {
-      setContentTab(allowedTab);
-      if (typeof window !== "undefined") {
-        window.history.replaceState(null, "", `${window.location.pathname}?content=${allowedTab}`);
-      }
-    }
-  }, [contentTab, isRoot]);
+  const currentSession = session ?? pageContext.bo?.session;
+  const user = currentSession?.user;
+  const isRoot = user?.role === "root";
+  const canManageMail = hasSectionAccess(user?.role, "correo", user?.sectionAccess, user?.roleImportance, user?.appVersion);
+  const restaurantId = currentSession?.activeRestaurantId ?? 0;
+  const { tab, content } = pageContext.urlParsed.search;
+  const initialTab = tab === "correo" ? tab : content;
+  const [requestedTab, setRequestedTab] = useState(initialTab);
+  useEffect(() => setRequestedTab(initialTab), [initialTab]);
+  const contentTab = resolveContentTab(requestedTab, isRoot, canManageMail);
 
   const contentTabs = useMemo<TabItem[]>(
     () => [
@@ -210,6 +209,12 @@ export default function Page() {
         href: "#booking",
         icon: <CalendarDays className="bo-ico" />,
       },
+      ...(canManageMail ? [{
+        id: "correo",
+        label: "Correo",
+        href: "/app/config?tab=correo",
+        icon: <Mail className="bo-ico" data-testid="config-correo-tab-icon" />,
+      }] : []),
       {
         id: "legal-pages",
         label: "Paginas legales",
@@ -250,19 +255,23 @@ export default function Page() {
           } as TabItem]
         : []),
     ],
-    [isRoot],
+    [isRoot, canManageMail],
   );
 
   useErrorToast(error);
 
+  const openTab = useCallback((id: string) => {
+    setRequestedTab(id);
+    const search = id === "correo" ? "tab=correo" : `content=${id}`;
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}?${search}`);
+  }, []);
+
   const onNavigateContentTab = useCallback(
     (_href: string, id: string, event: React.MouseEvent<HTMLAnchorElement>) => {
-      void _href;
       event.preventDefault();
-      setContentTab(id as ContentTab);
-      window.history.replaceState(null, "", `${window.location.pathname}?content=${id}`);
+      openTab(id);
     },
-    [],
+    [openTab],
   );
 
   const reload = useCallback(async () => {
@@ -300,16 +309,16 @@ export default function Page() {
   // on mount (once session is ready) unless SSR already hydrated data.
   const bootstrapped = useRef(false);
   useEffect(() => {
-    if (!session || bootstrapped.current) return;
+    if (!session || bootstrapped.current || contentTab === "correo") return;
     bootstrapped.current = true;
     if ((data as PageData).defaults) return;
     void reload();
-  }, [data, reload, session]);
+  }, [contentTab, data, reload, session]);
 
   // If the bootstrap fetch failed (defaults still null but an error is set),
   // show a retry affordance instead of an endless "Cargando" behind an
   // unreachable Recargar button.
-  if (!defaults) {
+  if (!defaults && contentTab !== "correo") {
     return (
       <section aria-label="Configuración" className={`w-full mx-auto max-sm:mx-0 max-sm:px-0 max-w-3xl`} data-testid="config-section">
         {error ? (
@@ -333,8 +342,9 @@ export default function Page() {
       <style>{`@media (max-width: 640px) { .bo-main:has([data-testid="config-section"]) { padding: 0 1rem 2rem !important } .bo-install-code, .bo-install-code code { white-space: pre-wrap !important; word-break: break-all !important; overflow-x: auto !important; max-width: 100% !important } }`}</style>
     {/* Tabs are a direct child of app-layout-main (not of the 768px column) so
         they center on the main area and may be wider than the content. */}
-    <div className="bo-configTabsWrap" data-testid="config-tabs-wrap">
+    <div className="bo-configTabsWrap" data-mail-active={contentTab === "correo"} data-testid="config-tabs-wrap">
       <Tabs
+        testId="config-tabs"
         tabs={contentTabs}
         activeId={contentTab}
         ariaLabel="Secciones de configuración"
@@ -343,7 +353,7 @@ export default function Page() {
         layoutId="boContentTabIndicator"
       />
     </div>
-    <section aria-label="Configuración" className={`w-full mx-auto max-sm:mx-0 max-sm:px-0 max-w-3xl`} data-testid="config-section">
+    <section aria-label="Configuración" className={`w-full mx-auto max-sm:mx-0 max-sm:px-0 ${contentTab === "correo" ? "mail-settings-section" : "max-w-3xl"}`} data-testid="config-section">
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -354,7 +364,11 @@ export default function Page() {
           transition={{ duration: 0.3, ease: "easeInOut" }}
           className="bo-stack"
         >
-          {contentTab === "ia" ? (
+          {contentTab === "correo" ? (
+            canManageMail && restaurantId > 0 ? (
+              <EmailProviderConfig key={restaurantId} restaurantId={restaurantId} onBack={() => openTab("restaurante")} />
+            ) : null
+          ) : contentTab === "ia" ? (
             isRoot ? (
               <>
                 {/* Coordination id: config_ia_accordions_v1 — each IA section
@@ -398,7 +412,7 @@ export default function Page() {
             isRoot ? <ConfigCobrosOnline /> : null
           ) : contentTab === "resenas" ? (
             isRoot ? <ConfigGoogleReviews /> : null
-          ) : contentTab === "restaurante" ? (
+          ) : contentTab === "restaurante" && defaults ? (
             <ConfigRestaurante
               defaults={defaults}
               floors={floors}

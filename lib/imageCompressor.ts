@@ -35,7 +35,7 @@ export function fileToBase64(file: File): Promise<string> {
  * @param file - The file to check
  * @returns True if the file is a valid image
  */
-export function isValidImageFile(file: File): boolean {
+export function isValidImageFile(file: Pick<File, "type">): boolean {
   const validTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
   return validTypes.includes(file.type);
 }

@@ -1,0 +1,35 @@
+export type Attachment = { name: string; type: string; cid: string; size: number };
+export type Message = {
+  uid: number;
+  from: string;
+  to: string;
+  cc: string;
+  bcc: string;
+  replyTo: string;
+  subject: string;
+  date: string;
+  preview: string;
+  messageId: string;
+  text: string;
+  html: string;
+  seen: boolean;
+  starred: boolean;
+  hasAttachments: boolean;
+  attachments: Attachment[];
+};
+export type ComposeMode = "new" | "reply" | "replyAll" | "forward" | "draft" | "ai";
+export type Outgoing = {
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  text: string;
+  html: string;
+  inReplyTo: string;
+  files: File[];
+  retained: number[];
+};
+export type Folder = { name: string; role: string; unread: number };
+export type Mailbox = { account: string; from: string; folders: Folder[] };
+export type MailRef = { folder: string; validity: number; uid: number };
+export type MailPage = { messages: Message[]; total: number; validity: number };
