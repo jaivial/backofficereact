@@ -82,9 +82,12 @@ export function MailFolders({ folders, active, starred, select, create, compose,
   };
   return (
     <nav className="wm-folders" aria-label="Carpetas de correo" data-testid="mail-folders">
+      <div className="wm-row wm-compact wm-folder-head" data-testid="mail-folders-header">
+        <h2 data-testid="mail-folders-title">Carpetas</h2>
+        <MailButton id="mail-folders-close" label="Cerrar carpetas" icon={X} onClick={close} />
+      </div>
       <div className="wm-row wm-new" data-testid="mail-folders-actions">
         <MailButton id="mail-compose-new" kind="primary" label="Redactar" icon={SquarePen} onClick={compose} />
-        <MailButton id="mail-folders-close" className="wm-compact" label="Cerrar carpetas" icon={X} onClick={close} />
       </div>
       <div data-testid="mail-folders-main" className="wm-groups">
         {standard.map(item)}
@@ -212,8 +215,20 @@ export function MailList(p: ListProps) {
   const trash = folder.role === "trash";
   return (
     <section className="wm-list" data-testid="mail-list" aria-label="Mensajes">
-      <div className="wm-row wm-search" data-testid="mail-search-wrap">
-        <MailButton id="mail-menu" className="wm-compact" label="Carpetas" icon={Menu} onClick={p.menu} />
+      <div className="wm-search" data-testid="mail-search-wrap" data-observe="webmail_list_controls">
+        {!selected.length && (
+          <div className="wm-row wm-list-title" data-testid="mail-filter-bar">
+            <MailButton id="mail-menu" className="wm-compact" label="Carpetas" icon={Menu} onClick={p.menu} />
+            <h2 data-testid="mail-folder-title">{folderLabel(folder)}</h2>
+            {folder.unread > 0 && (
+              <span className="wm-compact wm-count" data-testid="mail-unread-count" aria-label={`${folder.unread} sin leer`}>
+                {folder.unread}
+              </span>
+            )}
+            <MailButton id="mail-refresh" icon={RefreshCw} label="Actualizar" disabled={p.loading} onClick={p.refresh} />
+            <MailButton id="mail-compact-compose" className="wm-compact wm-compose" label="Redactar" icon={SquarePen} onClick={p.compose} />
+          </div>
+        )}
         <label data-testid="mail-search-field">
           <Search size={18} />
           <input
@@ -226,15 +241,19 @@ export function MailList(p: ListProps) {
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
-        <MailButton
-          id="mail-compact-compose"
-          className="wm-compact"
-          label="Redactar"
-          icon={SquarePen}
-          onClick={p.compose}
-        />
+        {!selected.length && (
+          <Select
+            data-testid="mail-filter"
+            size="sm"
+            fitWidestOption={false}
+            ariaLabel="Filtrar mensajes"
+            value={p.filter}
+            options={filters}
+            onChange={(filter) => change({ filter, page: 1 })}
+          />
+        )}
       </div>
-      {selected.length ? (
+      {selected.length > 0 && (
         <div className="wm-row wm-bulk" data-testid="mail-bulk">
           <MailButton
             id="mail-bulk-all"
@@ -263,20 +282,6 @@ export function MailList(p: ListProps) {
             onClick={() => action(trash ? "delete" : "trash", selected)}
           />
           <MailButton id="mail-bulk-clear" icon={X} label="Cancelar selección" onClick={() => p.onSelect([])} />
-        </div>
-      ) : (
-        <div className="wm-row wm-list-title" data-testid="mail-filter-bar">
-          <h2 data-testid="mail-folder-title">{folderLabel(folder)}</h2>
-          <MailButton id="mail-refresh" icon={RefreshCw} label="Actualizar" disabled={p.loading} onClick={p.refresh} />
-          <Select
-            data-testid="mail-filter"
-            size="sm"
-            fitWidestOption={false}
-            ariaLabel="Filtrar mensajes"
-            value={p.filter}
-            options={filters}
-            onChange={(filter) => change({ filter, page: 1 })}
-          />
         </div>
       )}
       <div
