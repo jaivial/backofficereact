@@ -2945,18 +2945,31 @@ export type EmailProviderConfig = {
   smtpHost: string;
   smtpPort: number;
   smtpUsername: string;
-  /** Write-only: empty on load. The server never returns the stored secret. */
-  smtpPassword: string;
   smtpFromEmail: string;
   smtpEncryption: "none" | "tls" | "ssl";
-  /** Write-only: empty on load. The server never returns the stored secret. */
-  gmailAppPassword: string;
+  imapHost: string;
+  imapPort: number;
+  imapUseSmtp: boolean;
+  imapUsername: string;
   gmailFromEmail: string;
   isActive: boolean;
-  /** Whether a secret is already stored server-side (the value is never sent). */
-  hasSmtpPassword?: boolean;
-  hasGmailAppPassword?: boolean;
+  hasSmtpPassword: boolean;
+  hasImapPassword: boolean;
+  hasGmailAppPassword: boolean;
 };
+
+// webmail_provider_v1: only send the active provider's input, never the
+// server's has* flags. Empty passwords mean retain the same credential.
+export type EmailProviderInput = { restaurantId: number; id: number; isActive: boolean } & (
+  | { provider: "gmail"; gmailFromEmail: string; gmailAppPassword: string }
+  | (Pick<EmailProviderConfig, "smtpHost" | "smtpPort" | "smtpUsername" | "smtpFromEmail" | "imapHost" | "imapPort" | "imapUseSmtp"> & {
+      provider: "smtp";
+      smtpEncryption: "tls" | "ssl";
+      smtpPassword: string;
+      imapUsername?: string;
+      imapPassword?: string;
+    })
+);
 
 export type WidgetSettings = {
   primary_color: string;

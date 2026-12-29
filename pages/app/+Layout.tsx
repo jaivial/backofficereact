@@ -18,6 +18,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const reduceMotion = useReducedMotion();
   const pathname = pageContext.urlPathname ?? "/";
   const isReservasTables = pathname.startsWith("/app/reservas/tables");
+  const isMail = pathname.startsWith("/app/correo");
   const isPosPage = pathname.startsWith("/app/pos");
   const posFullscreen = useAtomValue(posFullscreenAtom) && isPosPage;
   const immersive = isReservasTables || posFullscreen;
@@ -68,7 +69,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         />
       )}
       <main className={`bo-main${immersive ? " bo-main--immersive" : ""}${posFullscreen ? " bo-main--pos-fullscreen" : ""}${isPosPage ? " bo-main--pos" : ""}`} data-testid="app-layout-main">
-        {immersive ? null : <Topbar />}
+        {immersive ? null : <Topbar title={isMail ? "Correo" : undefined} />}
         <AnimatePresence mode="wait">
           <motion.div
             key={pathname}
@@ -83,7 +84,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </main>
       </GlobalSocketProvider>
-      {posFullscreen ? null : (
+      {posFullscreen || isMail ? null : (
         <>
           <ForkyButton />
           <ForkyModal />

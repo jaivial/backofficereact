@@ -10,7 +10,7 @@ import {
   Gift,
   Globe,
   Link,
-  Mails,
+  Mail, Mails,
   Megaphone,
   MonitorSmartphone,
   Boxes,
@@ -67,6 +67,8 @@ export function iconForSidebarItemKey(key: SidebarItemKey, options: BOIconOption
       return <Receipt size={size} strokeWidth={strokeWidth} />;
     case "plataforma":
       return <Server size={size} strokeWidth={strokeWidth} data-ui="section-plataforma-icon" />;
+    case "correo":
+      return <Mail size={size} strokeWidth={strokeWidth} data-testid="section-correo-icon" />;
     case "campanas":
       return <Mails size={size} strokeWidth={strokeWidth} data-ui="section-campanas-icon" />;
     case "anuncios":

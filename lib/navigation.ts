@@ -20,6 +20,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { key: "facturas", href: "/app/facturas", label: "Facturas" },
   { key: "tarjetas_regalo", href: "/app/tarjetas-regalo", label: "Tarjetas regalo" },
   { key: "lector_qr", href: "/app/lector-qr", label: "Lector QR" },
+  { key: "correo", href: "/app/correo", label: "Correo" },
   { key: "campanas", href: "/app/campanas", label: "Campañas" },
   { key: "anuncios", href: "/app/anuncios", label: "Anuncios" },
   { key: "qr", href: "/app/qr", label: "QR" },
@@ -28,6 +29,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
 ];
 
 const SECTION_HOME: Record<BOSection, string> = {
+  correo: "/app/correo",
   campanas: "/app/campanas",
   anuncios: "/app/anuncios",
   qr: "/app/qr",
@@ -75,6 +77,7 @@ export function sectionForPath(pathname: string): BOSection | null {
   if (pathname.startsWith("/app/estadisticas")) return "estadisticas";
   if (pathname.startsWith("/app/estado-cuenta")) return "estado_cuenta";
   if (pathname.startsWith("/app/plataforma")) return "plataforma";
+  if (pathname.startsWith("/app/correo")) return "correo";
   if (pathname.startsWith("/app/campanas")) return "campanas";
   if (pathname.startsWith("/app/anuncios")) return "anuncios";
   if (pathname.startsWith("/app/qr")) return "qr";
