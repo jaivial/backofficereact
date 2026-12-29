@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import {
   Archive,
+  ArrowLeft,
+  ListFilter,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
@@ -84,6 +86,13 @@ export function MailFolders({ folders, active, starred, select, create, compose,
     <nav className="wm-folders" aria-label="Carpetas de correo" data-testid="mail-folders">
       <div className="wm-row wm-compact wm-folder-head" data-testid="mail-folders-header">
         <h2 data-testid="mail-folders-title">Carpetas</h2>
+        <MailButton
+          id="mail-folders-compose"
+          className="wm-compose"
+          icon={SquarePen}
+          label="Redactar"
+          onClick={compose}
+        />
         <MailButton id="mail-folders-close" label="Cerrar carpetas" icon={X} onClick={close} />
       </div>
       <div className="wm-row wm-new" data-testid="mail-folders-actions">
@@ -202,6 +211,11 @@ function MessageRow({
 export function MailList(p: ListProps) {
   const { folder, selected, data, action, query, change } = p;
   const [search, setSearch] = useState(query);
+  const [searching, setSearching] = useState(!!query);
+  const field = React.useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (searching && !selected.length) field.current?.focus();
+  }, [searching, selected.length]);
   useEffect(() => setSearch(query), [query, folder.name]);
   useEffect(() => {
     if (search.trim() === query) return;
@@ -215,25 +229,68 @@ export function MailList(p: ListProps) {
   const trash = folder.role === "trash";
   return (
     <section className="wm-list" data-testid="mail-list" aria-label="Mensajes">
-      <div className="wm-search" data-testid="mail-search-wrap" data-observe="webmail_list_controls">
+      <div
+        className="wm-search"
+        data-searching={searching || !!search}
+        data-filtered={p.filter !== "all"}
+        data-testid="mail-search-wrap"
+        data-observe="webmail_list_controls"
+      >
         {!selected.length && (
           <div className="wm-row wm-list-title" data-testid="mail-filter-bar">
             <MailButton id="mail-menu" className="wm-compact" label="Carpetas" icon={Menu} onClick={p.menu} />
-            <h2 data-testid="mail-folder-title">{folderLabel(folder)}</h2>
+            <h2 title={folderLabel(folder)} data-testid="mail-folder-title">
+              {folderLabel(folder)}
+            </h2>
             {folder.unread > 0 && (
-              <span className="wm-compact wm-count" data-testid="mail-unread-count" aria-label={`${folder.unread} sin leer`}>
+              <span
+                className="wm-compact wm-count"
+                data-testid="mail-unread-count"
+                aria-label={`${folder.unread} sin leer`}
+              >
                 {folder.unread}
               </span>
             )}
-            <MailButton id="mail-refresh" icon={RefreshCw} label="Actualizar" disabled={p.loading} onClick={p.refresh} />
-            <MailButton id="mail-compact-compose" className="wm-compact wm-compose" label="Redactar" icon={SquarePen} onClick={p.compose} />
+            <MailButton
+              id="mail-search-open"
+              className="wm-compact wm-search-open"
+              icon={Search}
+              label="Buscar"
+              onClick={() => setSearching(true)}
+            />
+            <MailButton
+              id="mail-refresh"
+              icon={RefreshCw}
+              label="Actualizar"
+              disabled={p.loading}
+              onClick={p.refresh}
+            />
+            <MailButton
+              id="mail-compact-compose"
+              className="wm-compact wm-compose"
+              label="Redactar"
+              icon={SquarePen}
+              onClick={p.compose}
+            />
           </div>
         )}
+        <MailButton
+          id="mail-search-back"
+          className="wm-compact wm-search-back"
+          icon={ArrowLeft}
+          label="Cerrar búsqueda"
+          onClick={() => {
+            setSearching(false);
+            setSearch("");
+            if (query) change({ query: "", page: 1 });
+          }}
+        />
         <label data-testid="mail-search-field">
           <Search size={18} />
           <input
             aria-label="Buscar en esta carpeta"
             data-testid="mail-search"
+            ref={field}
             type="search"
             placeholder="Buscar en el correo"
             value={search}
@@ -242,15 +299,18 @@ export function MailList(p: ListProps) {
           />
         </label>
         {!selected.length && (
-          <Select
-            data-testid="mail-filter"
-            size="sm"
-            fitWidestOption={false}
-            ariaLabel="Filtrar mensajes"
-            value={p.filter}
-            options={filters}
-            onChange={(filter) => change({ filter, page: 1 })}
-          />
+          <div className="wm-filter" data-testid="mail-filter-trigger">
+            <ListFilter className="wm-compact" aria-hidden size={18} data-testid="mail-filter-icon" />
+            <Select
+              data-testid="mail-filter"
+              size="sm"
+              fitWidestOption={false}
+              ariaLabel={`Filtrar mensajes: ${filters.find((f) => f.value === p.filter)?.label}`}
+              value={p.filter}
+              options={filters}
+              onChange={(filter) => change({ filter, page: 1 })}
+            />
+          </div>
         )}
       </div>
       {selected.length > 0 && (
@@ -284,52 +344,63 @@ export function MailList(p: ListProps) {
           <MailButton id="mail-bulk-clear" icon={X} label="Cancelar selección" onClick={() => p.onSelect([])} />
         </div>
       )}
-      <div
-        className="wm-rows"
-        key={`${folder.name}:${p.page}:${query}:${p.filter}`}
-        data-testid="mail-rows"
-        aria-busy={p.loading}
-      >
-        {list.map((item) => (
-          <MessageRow
-            key={item.uid}
-            item={item}
-            selected={selected.includes(item.uid)}
-            active={p.active === item.uid}
-            recipient={["sent", "drafts"].includes(folder.role)}
-            toggle={() => toggle(item.uid)}
-            open={() => (selected.length ? toggle(item.uid) : p.open(item))}
-            action={action}
-          />
-        ))}
-        {!list.length && (
-          <MailStatus
-            scope="list"
-            error={p.error}
-            retry={p.refresh}
-            title={data ? (query || p.filter !== "all" ? "Sin resultados" : "No hay mensajes") : undefined}
-          />
+      <div className="wm-pages" key={`${folder.name}:${p.page}:${query}:${p.filter}`} data-testid="mail-pages">
+        <div className="wm-rows" data-testid="mail-rows" aria-busy={p.loading}>
+          {list.map((item) => (
+            <MessageRow
+              key={item.uid}
+              item={item}
+              selected={selected.includes(item.uid)}
+              active={p.active === item.uid}
+              recipient={["sent", "drafts"].includes(folder.role)}
+              toggle={() => toggle(item.uid)}
+              open={() => (selected.length ? toggle(item.uid) : p.open(item))}
+              action={action}
+            />
+          ))}
+          {!data && !p.error ? (
+            <div
+              className="wm-skeleton"
+              role="status"
+              aria-label="Cargando mensajes"
+              data-testid="mail-loading"
+              data-observe="mail-list-loading"
+            >
+              {Array.from({ length: 14 }, (_, i) => (
+                <div key={i} className="wm-item" aria-hidden="true" data-testid={`mail-loading-row-${i}`} />
+              ))}
+            </div>
+          ) : (
+            !list.length && (
+              <MailStatus
+                scope="list"
+                error={p.error}
+                retry={p.refresh}
+                title={data ? (query || p.filter !== "all" ? "Sin resultados" : "No hay mensajes") : undefined}
+              />
+            )
+          )}
+        </div>
+        {data && (p.page > 1 || data.total > pageSize) && (
+          <div className="wm-row wm-pagination" data-testid="mail-pagination">
+            <MailButton
+              id="mail-page-prev"
+              icon={ChevronLeft}
+              label="Página anterior"
+              disabled={p.page === 1}
+              onClick={() => change({ page: p.page - 1 })}
+            />
+            {offset + 1}–{offset + list.length} de {data.total}
+            <MailButton
+              id="mail-page-next"
+              icon={ChevronRight}
+              label="Página siguiente"
+              disabled={offset + list.length >= data.total}
+              onClick={() => change({ page: p.page + 1 })}
+            />
+          </div>
         )}
       </div>
-      {data && (p.page > 1 || data.total > pageSize) && (
-        <div className="wm-row wm-pagination" data-testid="mail-pagination">
-          <MailButton
-            id="mail-page-prev"
-            icon={ChevronLeft}
-            label="Página anterior"
-            disabled={p.page === 1}
-            onClick={() => change({ page: p.page - 1 })}
-          />
-          {offset + 1}–{offset + list.length} de {data.total}
-          <MailButton
-            id="mail-page-next"
-            icon={ChevronRight}
-            label="Página siguiente"
-            disabled={offset + list.length >= data.total}
-            onClick={() => change({ page: p.page + 1 })}
-          />
-        </div>
-      )}
     </section>
   );
 }

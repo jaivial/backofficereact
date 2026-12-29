@@ -48,11 +48,13 @@ import {
   MessageHeading,
   messageText,
   SenderAvatar,
+  useCompactMail,
 } from "./MailReader";
 import type { ComposeMode, Message, Outgoing } from "./types";
 import "./reader.css";
 
 type ComposerProps = {
+  reader?: React.ReactNode;
   mode: ComposeMode;
   imapOffline?: boolean;
   message?: Message;
@@ -400,27 +402,40 @@ function Formatting({ editor, attach }: { editor: Editor; attach: (files: File[]
   );
 }
 
+function openSheet(dialog: HTMLDialogElement | null) {
+  if (!dialog) return;
+  dialog.showModal();
+  return () => dialog.close();
+}
+
 function Suggestion({
   message,
+  reader,
   generate,
   previous,
   onAccept,
   onCancel,
 }: {
   message: Message;
+  reader?: React.ReactNode;
   generate: ComposerProps["generate"];
   previous: string;
   onAccept: (value: string) => void;
   onCancel: () => void;
 }) {
-  const [value, setValue] = useState("");
+  const compact = useCompactMail();
+  const [value, setValue] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(true);
+  const [pending, setPending] = useState(false);
   const request = useRef<AbortController | null>(null);
   const run = async (change: string) => {
-    request.current?.abort();
+    if (request.current) return;
+    if (new TextEncoder().encode(change).length > 4000) {
+      setError("Las indicaciones son demasiado largas. Acórtalas para continuar.");
+      return;
+    }
     const controller = new AbortController();
     request.current = controller;
     setPending(true);
@@ -436,17 +451,109 @@ function Suggestion({
       if (!controller.signal.aborted)
         setError(reason instanceof Error ? reason.message : "No se ha podido generar la respuesta.");
     } finally {
-      if (!controller.signal.aborted) setPending(false);
+      if (!controller.signal.aborted) {
+        request.current = null;
+        setPending(false);
+      }
     }
   };
-  const start = useRef(run);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void start.current(""), 0);
-    return () => {
-      window.clearTimeout(timer);
-      request.current?.abort();
-    };
-  }, []);
+  useEffect(() => () => request.current?.abort(), []);
+  if (value === null) {
+    const directions = (
+      <div
+        className="mc-intent"
+        data-testid="mail-ai-intent"
+        data-observe={pending ? "mail-ai-pending" : error ? "mail-ai-failed" : "mail-ai-idle"}
+      >
+        <div className="mc-row" data-testid="mail-ai-intent-title">
+          <Sparkles size={18} aria-hidden data-testid="mail-ai-intent-icon" />
+          <h2 className="mc-flex" id="mail-ai-intent-heading" data-testid="mail-ai-intent-heading">
+            Responder con IA
+          </h2>
+          <MailButton id="mail-ai-cancel" icon={X} label="Cancelar" onClick={onCancel} />
+        </div>
+        <label className="mc-row" htmlFor="mail-ai-direction" data-testid="mail-ai-direction-label">
+          ¿Qué quieres responder?
+          <span className="mc-end" data-testid="mail-ai-optional">
+            Opcional
+          </span>
+        </label>
+        <textarea
+          id="mail-ai-direction"
+          data-testid="mail-ai-direction"
+          value={instruction}
+          disabled={pending}
+          placeholder="Ej.: pregunta cuántos menús vegetarianos necesitan. No confirmes la reserva todavía."
+          onChange={(event) => {
+            setInstruction(event.target.value);
+            setError("");
+          }}
+        />
+        <p role={error ? "alert" : "status"} data-testid="mail-ai-direction-status">
+          {error || (pending ? "Preparando el borrador…" : "Podrás revisar el borrador antes de enviarlo.")}
+        </p>
+        <MailButton
+          id="mail-ai-generate"
+          kind="primary"
+          icon={pending ? LoaderCircle : Sparkles}
+          label={pending ? "Generando…" : error ? "Reintentar" : "Generar respuesta"}
+          disabled={pending}
+          onClick={() => void run(instruction.trim())}
+        />
+      </div>
+    );
+    return compact ? (
+      <>
+        {reader}
+        <dialog
+          ref={openSheet}
+          className="mc-sheet"
+          aria-labelledby="mail-ai-intent-heading"
+          data-testid="mail-ai-sheet"
+          onCancel={(event) => {
+            event.preventDefault();
+            onCancel();
+          }}
+        >
+          {directions}
+        </dialog>
+      </>
+    ) : (
+      <div className="mc-scroll" data-testid="mail-ai-intent-context">
+        <Original message={message} id="mail-intent-original" />
+        {directions}
+      </div>
+    );
+  }
+  const actions = (
+    <footer className="mc-footer mc-ai-actions" data-testid="mail-ai-actions">
+      <MailButton
+        id="mail-ai-regenerate"
+        icon={RefreshCw}
+        kind="secondary"
+        label="Regenerar"
+        disabled={pending}
+        onClick={() => void run(instruction.trim())}
+      />
+      <MailButton
+        id="mail-ai-edit"
+        icon={Pencil}
+        kind="secondary"
+        label={editing ? "Ver resultado" : "Editar"}
+        disabled={pending || (!editing && !value)}
+        onClick={() => setEditing(!editing)}
+      />
+      <MailButton
+        id="mail-ai-accept"
+        className="mc-end"
+        icon={Check}
+        kind="primary"
+        label="Aceptar"
+        disabled={pending || !value.trim()}
+        onClick={() => onAccept(value)}
+      />
+    </footer>
+  );
   return (
     <>
       <div
@@ -458,15 +565,16 @@ function Suggestion({
           <Original message={message} id="mail-ai-original" />
         </div>
         <div className="mc-row mc-ai-title" data-testid="mail-ai-title">
-          <MailButton id="mail-ai-back" className="mc-narrow" icon={X} label="Volver al editor" onClick={onCancel} />
+          <MailButton id="mail-ai-back" className="mc-narrow" icon={X} label="Cancelar propuesta" onClick={onCancel} />
           <Sparkles className="mc-wide" size={18} aria-hidden data-testid="mail-ai-title-icon" />
           <h2 className="mc-flex" data-testid="mail-ai-heading">
-            Respuesta sugerida
+            {compact ? "Propuesta" : "Respuesta sugerida"}
           </h2>
+          {compact && actions}
           <span className="mc-wide" data-testid="mail-ai-unsent">
             Sin enviar
           </span>
-          <MailButton id="mail-ai-close" className="mc-wide" icon={X} label="Volver al editor" onClick={onCancel} />
+          <MailButton id="mail-ai-close" className="mc-wide" icon={X} label="Cancelar propuesta" onClick={onCancel} />
         </div>
         <div className="mc-row mc-narrow mc-ai-sender" data-testid="mail-ai-sender">
           <SenderAvatar sender={message.from} id="mail-ai" />
@@ -517,7 +625,7 @@ function Suggestion({
             value={instruction}
             disabled={pending}
             aria-label="Pide un cambio a la IA"
-            placeholder="Pide un cambio, por ejemplo: «Hazla más breve»"
+            placeholder={compact ? "Pide un cambio a la IA" : "Pide un cambio, por ejemplo: «Hazla más breve»"}
             onChange={(event) => setInstruction(event.target.value)}
             data-testid="mail-ai-instruction"
           />
@@ -532,33 +640,7 @@ function Suggestion({
           </button>
         </form>
       </div>
-      <footer className="mc-footer mc-ai-actions" data-testid="mail-ai-actions">
-        <MailButton
-          id="mail-ai-regenerate"
-          icon={RefreshCw}
-          kind="secondary"
-          label="Regenerar"
-          disabled={pending}
-          onClick={() => void run(instruction.trim())}
-        />
-        <MailButton
-          id="mail-ai-edit"
-          icon={Pencil}
-          kind="secondary"
-          label={editing ? "Ver resultado" : "Editar"}
-          disabled={pending || (!editing && !value)}
-          onClick={() => setEditing(!editing)}
-        />
-        <MailButton
-          id="mail-ai-accept"
-          className="mc-end"
-          icon={Check}
-          kind="primary"
-          label="Aceptar"
-          disabled={pending || !value.trim()}
-          onClick={() => onAccept(value)}
-        />
-      </footer>
+      {!compact && actions}
     </>
   );
 }
@@ -576,7 +658,8 @@ export function MailComposer(props: ComposerProps) {
   const [headers, setHeaders] = useState(!reply || mode === "replyAll" || Boolean(message?.replyTo));
   const [showCc, setShowCc] = useState(Boolean(data.cc));
   const [showBcc, setShowBcc] = useState(Boolean(data.bcc));
-  const [reviewing, setReviewing] = useState(mode === "ai" && !!message);
+  const compact = useCompactMail();
+  const [reviewing, setReviewing] = useState<"reader" | "editor" | null>(mode === "ai" && message ? "reader" : null);
   const [payload, setPayload] = useState<Outgoing | null>(null);
   const step = reviewing ? "ai" : payload ? "preview" : "edit";
   const locked = useRef(false);
@@ -709,6 +792,26 @@ export function MailComposer(props: ComposerProps) {
         : "Nuevo mensaje";
   const save = () => void submit(true);
   const preview = () => setPayload(prepare(false) ?? null);
+  const sendAction = (
+    <MailButton
+      id="mail-compose-send"
+      icon={Send}
+      kind="primary"
+      label={reply ? "Enviar respuesta" : "Enviar"}
+      disabled={!!busy || !editor}
+      onClick={preview}
+    />
+  );
+  const aiAction = reply && message && (
+    <MailButton
+      id="mail-compose-ai"
+      kind="ai"
+      label="Revisar con IA"
+      icon={Sparkles}
+      disabled={!!busy || !editor}
+      onClick={() => setReviewing("editor")}
+    />
+  );
   const headerRow = (field: AddressField, children?: React.ReactNode) => (
     <AddressRow field={field} value={data[field]} change={(value) => patch({ [field]: value })}>
       {children}
@@ -727,11 +830,12 @@ export function MailComposer(props: ComposerProps) {
           message={message}
           generate={generate}
           previous={data.text}
-          onCancel={() => setReviewing(false)}
+          reader={props.reader}
+          onCancel={reviewing === "reader" ? close : () => setReviewing(null)}
           onAccept={(value) => {
             if (!editor) return;
             editor.commands.setContent(textHtml(value));
-            setReviewing(false);
+            setReviewing(null);
           }}
         />
       ) : (
@@ -802,20 +906,24 @@ export function MailComposer(props: ComposerProps) {
                 disabled={!!busy}
                 onClick={payload ? () => setPayload(null) : close}
               />
+              {compact && !payload && aiAction}
               {!payload && (
                 <DropdownMenu
                   label="Más opciones"
-                  wrapperClassName="mc-narrow"
+                  wrapperClassName={compact ? undefined : "mc-narrow"}
                   triggerClassName="mc-icon"
                   triggerDataTestId="mail-compose-more"
                   disabled={!!busy}
                   triggerContent={<Ellipsis size={18} data-testid="mail-compose-more-icon" />}
                   items={[
-                    { id: "save", testId: "mail-compose-menu-save", label: saveLabel, onSelect: save },
+                    ...(!props.imapOffline && editor && (dirty || !savedAt)
+                      ? [{ id: "save", testId: "mail-compose-menu-save", label: saveLabel, onSelect: save }]
+                      : []),
                     { id: "preview", testId: "mail-compose-menu-preview", label: "Vista previa", onSelect: preview },
                   ]}
                 />
               )}
+              {compact && !payload && sendAction}
             </div>
             {payload ? (
               <div className="mc-preview" data-testid="mail-compose-preview">
@@ -960,66 +1068,52 @@ export function MailComposer(props: ComposerProps) {
               ) : null}
             </div>
           )}
-          <footer className="mc-footer mc-compose-actions" data-testid="mail-compose-actions">
-            {payload ? (
-              <>
-                <MailButton
-                  id="mail-compose-edit"
-                  icon={ArrowLeft}
-                  kind="secondary"
-                  label="Volver a editar"
-                  disabled={!!busy}
-                  onClick={() => setPayload(null)}
-                />
-                <MailButton
-                  id="mail-compose-confirm"
-                  className="mc-end"
-                  icon={Send}
-                  kind="primary"
-                  label={busy ? "Enviando…" : "Confirmar envío"}
-                  disabled={!!busy}
-                  onClick={() => void submit(false)}
-                />
-              </>
-            ) : (
-              <>
-                <MailButton
-                  id="mail-compose-send"
-                  icon={Send}
-                  kind="primary"
-                  label={reply ? "Enviar respuesta" : "Enviar"}
-                  disabled={!!busy || !editor}
-                  onClick={preview}
-                />
-                {reply && message && (
+          {(!compact || payload) && (
+            <footer className="mc-footer mc-compose-actions" data-testid="mail-compose-actions">
+              {payload ? (
+                <>
                   <MailButton
-                    id="mail-compose-ai"
-                    kind="ai"
-                    label="Revisar con IA"
-                    icon={Sparkles}
-                    disabled={!!busy || !editor}
-                    onClick={() => setReviewing(true)}
+                    id="mail-compose-edit"
+                    icon={ArrowLeft}
+                    kind="secondary"
+                    label="Volver a editar"
+                    disabled={!!busy}
+                    onClick={() => setPayload(null)}
                   />
-                )}
-                <MailButton
-                  id="mail-compose-save"
-                  icon={Save}
-                  kind={reply ? "icon" : "secondary"}
-                  label={saveLabel}
-                  disabled={!!props.imapOffline || !!busy || !editor || (!dirty && !!savedAt)}
-                  onClick={save}
-                />
-                <MailButton
-                  id="mail-compose-discard"
-                  className="mc-end"
-                  icon={Trash2}
-                  label="Descartar cambios y cerrar"
-                  disabled={!!busy}
-                  onClick={close}
-                />
-              </>
-            )}
-          </footer>
+                  <MailButton
+                    id="mail-compose-confirm"
+                    className="mc-end"
+                    icon={Send}
+                    kind="primary"
+                    label={busy ? "Enviando…" : "Confirmar envío"}
+                    disabled={!!busy}
+                    onClick={() => void submit(false)}
+                  />
+                </>
+              ) : (
+                <>
+                  {sendAction}
+                  {aiAction}
+                  <MailButton
+                    id="mail-compose-save"
+                    icon={Save}
+                    kind={reply ? "icon" : "secondary"}
+                    label={saveLabel}
+                    disabled={!!props.imapOffline || !!busy || !editor || (!dirty && !!savedAt)}
+                    onClick={save}
+                  />
+                  <MailButton
+                    id="mail-compose-discard"
+                    className="mc-end"
+                    icon={Trash2}
+                    label="Descartar cambios y cerrar"
+                    disabled={!!busy}
+                    onClick={close}
+                  />
+                </>
+              )}
+            </footer>
+          )}
         </>
       )}
     </section>

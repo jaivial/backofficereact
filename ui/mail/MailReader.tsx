@@ -43,6 +43,22 @@ type ReaderProps = {
   isTrash: boolean;
 };
 
+const compactQuery = "(max-width: 720px), (max-aspect-ratio: 9/16)";
+export function useCompactMail(query = compactQuery) {
+  const media = useMemo(() => (typeof window !== "undefined" ? window.matchMedia(query) : null), [query]);
+  return React.useSyncExternalStore(
+    React.useCallback(
+      (change) => {
+        media?.addEventListener("change", change);
+        return () => media?.removeEventListener("change", change);
+      },
+      [media],
+    ),
+    () => !!media?.matches,
+    () => false,
+  );
+}
+
 export function MailButton({
   id,
   label,
@@ -354,12 +370,20 @@ export function HtmlMessage({
   useEffect(() => {
     const node = frame.current;
     const body = node?.contentDocument?.body;
-    if (!node || !body) return;
+    if (!loaded || !node || !body) return;
+    let resize = 0;
     const observer = new ResizeObserver(() => {
-      node.style.height = `${Math.ceil(body.getBoundingClientRect().height)}px`;
+      cancelAnimationFrame(resize);
+      resize = requestAnimationFrame(() => {
+        const height = `${Math.ceil(body.getBoundingClientRect().height)}px`;
+        if (node.style.height !== height) node.style.height = height;
+      });
     });
     observer.observe(body);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(resize);
+    };
   }, [loaded]);
   if (!safe?.html.trim())
     return (
@@ -413,6 +437,44 @@ export function MailReader({
   canNext,
   isTrash,
 }: ReaderProps) {
+  const compact = useCompactMail();
+  const narrow = useCompactMail("(max-width: 367px)");
+  const replies = (
+    <>
+      <MailButton
+        id="mail-read-reply"
+        kind="secondary"
+        label="Responder"
+        icon={Reply}
+        onClick={() => onCompose("reply")}
+      />
+      {!narrow && (
+        <MailButton
+          id="mail-read-reply-all"
+          label="Responder a todos"
+          icon={ReplyAll}
+          onClick={() => onCompose("replyAll")}
+        />
+      )}
+      <MailButton
+        id="mail-read-forward"
+        kind="secondary"
+        label="Reenviar"
+        icon={Forward}
+        onClick={() => onCompose("forward")}
+      />
+      <MailButton
+        id="mail-read-ai"
+        kind="ai"
+        className="mc-end"
+        label="Responder con IA"
+        icon={Sparkles}
+        onClick={() => onCompose("ai")}
+      />
+    </>
+  );
+  const seenLabel = message.seen ? "Marcar como no leído" : "Marcar como leído";
+  const toggleSeen = () => onAction(message.seen ? "unread" : "read");
   const star = () => onAction(message.starred ? "unstar" : "star");
   const attachments = message.attachments ?? [];
   const [preview, setPreview] = useState<number>();
@@ -434,14 +496,19 @@ export function MailReader({
           icon={ArrowLeft}
           onClick={onBack}
         />
+        {compact && replies}
         <MailButton id="mail-read-archive" label="Archivar" icon={Archive} onClick={() => onAction("archive")} />
-        <MailButton id="mail-read-move" label="Mover a…" icon={FolderInput} onClick={() => onAction("move")} />
-        <MailButton
-          id="mail-read-seen"
-          label={message.seen ? "Marcar como no leído" : "Marcar como leído"}
-          icon={message.seen ? Mail : MailOpen}
-          onClick={() => onAction(message.seen ? "unread" : "read")}
-        />
+        {!compact && (
+          <>
+            <MailButton id="mail-read-move" label="Mover a…" icon={FolderInput} onClick={() => onAction("move")} />
+            <MailButton
+              id="mail-read-seen"
+              label={seenLabel}
+              icon={message.seen ? Mail : MailOpen}
+              onClick={toggleSeen}
+            />
+          </>
+        )}
         <MailButton
           id="mail-read-trash"
           label={isTrash ? "Eliminar definitivamente" : "Mover a la papelera"}
@@ -454,6 +521,22 @@ export function MailReader({
           triggerDataTestId="mail-read-more"
           triggerContent={<Ellipsis size={18} data-testid="mail-read-more-icon" />}
           items={[
+            ...(narrow
+              ? [
+                  {
+                    id: "replyAll",
+                    testId: "mail-read-menu-reply-all",
+                    label: "Responder a todos",
+                    onSelect: () => onCompose("replyAll"),
+                  },
+                ]
+              : []),
+            ...(compact
+              ? [
+                  { id: "move", testId: "mail-read-menu-move", label: "Mover a…", onSelect: () => onAction("move") },
+                  { id: "seen", testId: "mail-read-menu-seen", label: seenLabel, onSelect: toggleSeen },
+                ]
+              : []),
             {
               id: "star",
               testId: "mail-read-menu-star",
@@ -540,36 +623,11 @@ export function MailReader({
           </div>
         )}
       </article>
-      <footer className="mc-footer mc-reply-actions" data-testid="mail-read-footer">
-        <MailButton
-          id="mail-read-reply"
-          kind="secondary"
-          label="Responder"
-          icon={Reply}
-          onClick={() => onCompose("reply")}
-        />
-        <MailButton
-          id="mail-read-reply-all"
-          label="Responder a todos"
-          icon={ReplyAll}
-          onClick={() => onCompose("replyAll")}
-        />
-        <MailButton
-          id="mail-read-forward"
-          kind="secondary"
-          label="Reenviar"
-          icon={Forward}
-          onClick={() => onCompose("forward")}
-        />
-        <MailButton
-          id="mail-read-ai"
-          kind="ai"
-          className="mc-end"
-          label="Responder con IA"
-          icon={Sparkles}
-          onClick={() => onCompose("ai")}
-        />
-      </footer>
+      {!compact && (
+        <footer className="mc-footer mc-reply-actions" data-testid="mail-read-footer">
+          {replies}
+        </footer>
+      )}
     </section>
   );
 }
