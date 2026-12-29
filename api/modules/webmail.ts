@@ -6,17 +6,22 @@ export function mailApi(restaurant: number, account?: string) {
   const request = createJsonRequest(createApiFetch(normalizeClientOpts({ baseUrl: "", timeoutMs: 125_000 })));
   const url = (op: string, params: Record<string, string | number> = {}) =>
     withQuery(`/api/admin/webmail/${op}`, { restaurant, account, ...params });
-  function call<T>(path: string, payload?: object, signal?: AbortSignal) {
+  async function call<T>(path: string, payload?: object, signal?: AbortSignal): Promise<T> {
     const headers = new Headers({ "X-Webmail": "1", "X-Correlation-Id": crypto.randomUUID() });
     const multipart = payload instanceof FormData;
     if (payload && !multipart) headers.set("Content-Type", "application/json");
-    return request<T>(path, {
+    const response = await request<(T & { success: true }) | { success: false; message?: string } | null>(path, {
       method: payload ? "POST" : "GET",
       cache: "no-store",
       signal,
       headers,
       body: multipart ? payload : JSON.stringify(payload),
     });
+    // HTTP 200 alone does not confirm an SMTP delivery or a saved draft.
+    if (response?.success !== true) {
+      throw new Error(response?.message || "No se pudo confirmar la operación. Comprueba el buzón antes de repetirla.");
+    }
+    return response;
   }
   return {
     identity: (signal: AbortSignal) => call<Pick<Mailbox, "account" | "from">>(url("account"), undefined, signal),
