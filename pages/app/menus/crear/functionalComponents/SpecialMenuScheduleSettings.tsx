@@ -214,7 +214,7 @@ export function SpecialMenuScheduleSettings({ menuId, published, onSaveState }: 
           {TEXTS.map((field) => (
             <div key={field.key} className="bo-field bo-field--full" data-testid={`special-schedule-field-${field.key}`}>
               <label className="bo-label" htmlFor={`special-schedule-${field.key}`} data-testid={`special-schedule-label-${field.key}`}>{field.label}</label>
-              <AutosaveInput id={`special-schedule-${field.key}`} className={field.multiline ? "bo-input bo-textarea" : "bo-input"} multiline={field.multiline} rows={field.multiline ? 5 : undefined} value={draft[field.key]} onChange={(event) => patch({ [field.key]: event.target.value })} data-testid={`special-schedule-input-${field.key}`} />
+              <AutosaveInput id={`special-schedule-${field.key}`} className={field.multiline ? "bo-input bo-textarea" : "bo-input"} multiline={field.multiline} rows={field.multiline ? 5 : undefined} value={draft[field.key]} onChange={(event) => patch({ [field.key]: event.target.value })} disabled={busy} data-testid={`special-schedule-input-${field.key}`} />
             </div>
           ))}
           <div className="bo-field bo-field--full" data-testid="special-schedule-image">
