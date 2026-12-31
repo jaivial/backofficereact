@@ -25,6 +25,7 @@ import { usePageContext } from "vike-react/usePageContext";
 import { createClient } from "../../../../api/client";
 import { useToasts } from "../../../../ui/feedback/useToasts";
 import { MenuPublicSEOSettings } from "./functionalComponents/MenuPublicSEOSettings";
+import { SpecialMenuScheduleSettings } from "./functionalComponents/SpecialMenuScheduleSettings";
 import { MenuSectionCtaSettings } from "./functionalComponents/MenuSectionCtaSettings";
 // Coordination id: menu_reorder_settings_v1
 import { MenuReorderSettings, useMenuReorderSettings } from "./functionalComponents/MenuReorderSettings";
@@ -977,6 +978,22 @@ export function CrearPage({ onClose, embedded = false }: { onClose?: () => void;
               </motion.div>
 
               <FadeSeparator testId="menu-crear-config-sep-weekday-visibility" />
+
+              {/* Coordination id: special_menu_schedule_v1 */}
+              {isSpecial ? (
+                <>
+                  <motion.div layout transition={paneLayoutTransition} className="bo-panel bo-settingsPanel" data-testid="menu-crear-schedule-panel">
+                    <div className="bo-panelHead" data-testid="menu-crear-schedule-head">
+                      <div className="bo-panelTitle" data-testid="menu-crear-schedule-title"><CalendarDays size={15} data-testid="menu-crear-schedule-icon" /> Fechas del menú y de su página</div>
+                      <div className="bo-panelMeta" data-testid="menu-crear-schedule-meta">La misma ruta sirve para todos los años</div>
+                    </div>
+                    <div className="bo-panelBody" data-testid="menu-crear-schedule-body">
+                      <SpecialMenuScheduleSettings menuId={menuId} published={active && menuPublicActive && !isDraft} onSaveState={H.reportSaveState} />
+                    </div>
+                  </motion.div>
+                  <FadeSeparator testId="menu-crear-config-sep-schedule-visibility" />
+                </>
+              ) : null}
 
               {/* Coordination id: special_menu_visibility_v1 - the visibility
                   dropdown lives in the configuracion tab so it sits next to
