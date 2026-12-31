@@ -744,7 +744,11 @@ export function SpecialDateForm({ date, initial, availableMenus, onSaved }: Spec
                     {!isCustom ? (
                       <ToggleRow
                         title="COMPLETO"
-                        desc="Marca el menú como completo y muestra una banda roja en la web"
+                        desc={
+                          isSpecialMenuId(m.menu_id)
+                            ? "Muestra una banda roja en la web y cierra las reservas nuevas de este menú"
+                            : "Marca el menú como completo y muestra una banda roja en la web"
+                        }
                         checked={m.completo === true}
                         onToggle={(v) => updateMenuRow(m._key, { completo: v })}
                         ariaLabel={`Marcar ${selectedLabel} como completo`}
