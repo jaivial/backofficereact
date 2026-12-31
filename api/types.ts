@@ -945,6 +945,8 @@ export type GroupMenuV2 = MenuPublicSEO & {
   special_date?: MenuSpecialDate | null;
   // Coordination id: special_menu_cta_v1
   special_cta?: SpecialMenuCta | null;
+  // Coordination id: special_menu_schedule_v1
+  special_schedule?: SpecialMenuSchedule | null;
   // Coordination id: special_menu_principales_v1 - "Anadir platos principales".
   special_principales_enabled?: boolean;
   // Coordination id: special_menu_group_booking_v1 - the special menu can be
@@ -1017,6 +1019,31 @@ export type SpecialMenuCta = SpecialMenuCtaConfig & {
   website_base_url: string;
   target_date?: string;
   default_whatsapp_phone: string;
+};
+
+// Coordination id: special_menu_schedule_v1 - active dates of a special menu
+// and of its page. Dates are Europe/Madrid days, both ends included; "" is an
+// open end. `timeline` is the result of every stretch of days.
+export type SpecialMenuState = "open" | "full" | "alternative" | "redirect" | "gone";
+
+export type SpecialMenuScheduleConfig = {
+  menu_from: string;
+  menu_until: string;
+  page_from: string;
+  page_until: string;
+  menu_off: Exclude<SpecialMenuState, "open">;
+  page_off: Exclude<SpecialMenuState, "open" | "full">;
+  alt_title: string;
+  alt_title_english: string;
+  alt_text: string;
+  alt_text_english: string;
+  alt_image_url: string;
+};
+
+export type SpecialMenuSchedule = {
+  config: SpecialMenuScheduleConfig;
+  today: string;
+  timeline: Array<{ from: string; state: SpecialMenuState }>;
 };
 
 export type MenuSpecialDate = {
