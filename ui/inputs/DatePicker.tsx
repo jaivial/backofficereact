@@ -16,6 +16,9 @@ type DatePickerProps = {
   maxDate?: string;
   id?: string;
   className?: string;
+  /** Text shown while there is no date. */
+  placeholder?: string;
+  ariaLabel?: string;
   /** Extra class(es) appended to the calendar popover element for custom overrides. */
   popoverClassName?: string;
   /** Extra inline style merged into the calendar popover element. */
@@ -58,7 +61,7 @@ function buildMonthGrid(year: number, month0: number) {
   return cells;
 }
 
-export function DatePicker({ value, onChange, popoverOffsetX = 0, disabled = false, minDate, maxDate, id, className, popoverClassName, popoverStyle, "data-testid": dataTestId }: DatePickerProps) {
+export function DatePicker({ value, onChange, popoverOffsetX = 0, disabled = false, minDate, maxDate, id, className, placeholder = "", ariaLabel = "Select date", popoverClassName, popoverStyle, "data-testid": dataTestId }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Pos | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
@@ -232,14 +235,14 @@ export function DatePicker({ value, onChange, popoverOffsetX = 0, disabled = fal
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Select date"
+        aria-label={ariaLabel}
         aria-disabled={disabled}
         disabled={disabled}
         data-ui="date-picker-btn"
         data-testid={dataTestId}
       >
         <CalendarDays size={18} strokeWidth={1.8} />
-        <span className="bo-dateBtnLabel" data-slot="datePicker-dateBtnLabel">{formatDateLabel(value)}</span>
+        <span className="bo-dateBtnLabel" data-slot="datePicker-dateBtnLabel">{value ? formatDateLabel(value) : placeholder}</span>
       </button>
       {pop}
     </>

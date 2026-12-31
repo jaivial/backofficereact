@@ -2153,6 +2153,22 @@ export function createClient(opts: ClientOpts = { baseUrl: "" }) {
             body: JSON.stringify(config),
           });
         },
+        // Coordination id: special_menu_schedule_v1
+        async putSpecialSchedule(
+          menuId: number,
+          config: import("./types").SpecialMenuScheduleConfig,
+        ): Promise<APISuccess<{ special_schedule: import("./types").SpecialMenuSchedule }> | APIError> {
+          return json(`/api/admin/group-menus-v2/${menuId}/special-schedule`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(config),
+          });
+        },
+        async uploadSpecialScheduleImage(file: File): Promise<APISuccess<{ url: string }> | APIError> {
+          const form = new FormData();
+          form.append("image", file, file.name || "special-page.webp");
+          return json("/api/admin/group-menus-v2/special-schedule-image", { method: "POST", body: form });
+        },
         async setSpecialMenuVisibility(
           menuId: number,
           patch: { web_placement?: string; menu_public_active?: boolean; special_date_id?: number },
