@@ -260,6 +260,60 @@ html:has(.bo-app--page) { overflow: clip; }
   z-index: 170;
 }
 
+.bo-topbarRestaurant {
+  display: contents;
+}
+
+/* Cabecera compacta en móvil: título y acciones en una sola fila (gana a toast.css por especificidad). */
+@media (max-width: 520px) {
+  .bo-app.bo-app--page .bo-topbar {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .bo-app.bo-app--page .bo-topbarHeading,
+  .bo-app.bo-app--page .bo-topbarHeading--actionsInline {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    padding-top: 0;
+    padding-right: 0;
+  }
+
+  .bo-app.bo-app--page .bo-title {
+    font-size: var(--bo-text-lg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bo-app.bo-app--page .bo-topbarActions {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  /* Selector de restaurante compacto: icono + nombre truncado. */
+  .bo-app.bo-app--page .bo-topbarRestaurant .bo-selectLabel {
+    max-width: 56px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bo-app.bo-app--page .bo-topbarRestaurant .bo-selectBtn {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+
+  .bo-app.bo-app--page .bo-topbarRestaurant .bo-selectChev {
+    display: none;
+  }
+
+  .bo-app.bo-app--page .bo-topbarActions {
+    gap: 6px;
+  }
+}
+
 .bo-actionBtn {
   width: 36px;
   height: 36px;

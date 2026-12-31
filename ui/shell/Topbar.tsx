@@ -15,7 +15,7 @@ import { Breadcrumbs, type BreadcrumbItem } from "../nav/Breadcrumbs";
 import { cn } from "../shadcn/utils";
 
 function isBOSection(value: string): value is BOSection {
-  return value === "reservas" || value === "menus" || value === "comida" || value === "stock" || value === "pos" || value === "ajustes" || value === "website" || value === "site-builder" || value === "miembros" || value === "fichaje" || value === "horarios" || value === "facturas" || value === "reportes" || value === "estadisticas" || value === "estado_cuenta";
+  return value === "reservas" || value === "menus" || value === "comida" || value === "stock" || value === "pos" || value === "ajustes" || value === "website" || value === "site-builder" || value === "miembros" || value === "fichaje" || value === "horarios" || value === "facturas" || value === "reportes" || value === "estadisticas" || value === "estado_cuenta" || value === "tarjetas_regalo" || value === "lector_qr";
 }
 
 function formatElapsed(totalSeconds: number): string {
@@ -43,7 +43,7 @@ export function Topbar({
 
   const restaurantOptions = useMemo(() => {
     const list = session?.restaurants ?? [];
-    return list.map((r) => ({ value: String(r.id), label: r.name }));
+    return list.map((r) => ({ value: String(r.id), label: r.name, icon: <Store size={14} strokeWidth={1.8} /> }));
   }, [session?.restaurants]);
 
   const onRestaurantChange = useCallback(
@@ -152,14 +152,19 @@ export function Topbar({
       </div>
       <div className="bo-actions bo-topbarActions" data-slot="topbar-actions">
         {session?.restaurants?.length ? (
-          <Select
-            value={String(session.activeRestaurantId || session.restaurants[0]?.id || "")}
-            onChange={onRestaurantChange}
-            options={restaurantOptions}
-            size="sm"
-            ariaLabel="Restaurante"
-            menuMinWidthPx={280}
-          />
+          <span
+            className="bo-topbarRestaurant"
+            data-slot="topbar-restaurant"
+          >
+            <Select
+              value={String(session.activeRestaurantId || session.restaurants[0]?.id || "")}
+              onChange={onRestaurantChange}
+              options={restaurantOptions}
+              size="sm"
+              ariaLabel="Restaurante"
+              menuMinWidthPx={280}
+            />
+          </span>
         ) : null}
 
         <ThemeToggle />

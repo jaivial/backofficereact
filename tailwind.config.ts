@@ -10,6 +10,26 @@ export default {
   theme: {
     extend: {
       colors: {
+        bo: {
+          bg: "var(--bo-bg)",
+          surface: "var(--bo-surface)",
+          "surface-2": "var(--bo-surface-2)",
+          "surface-3": "var(--bo-surface-3)",
+          border: "var(--bo-border)",
+          "border-2": "var(--bo-border-2)",
+          fg: "var(--bo-fg)",
+          muted: "var(--bo-muted)",
+          faint: "var(--bo-faint)",
+          accent: "var(--bo-accent)",
+          "accent-2": "var(--bo-accent-2)",
+          "accent-alpha": "var(--bo-accent-alpha)",
+          success: "var(--bo-success)",
+          "success-bg": "var(--bo-success-bg)",
+          warning: "var(--bo-warning)",
+          "warning-bg": "var(--bo-warning-bg)",
+          danger: "var(--bo-danger)",
+          "fg-inverted": "var(--bo-fg-inverted)",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
