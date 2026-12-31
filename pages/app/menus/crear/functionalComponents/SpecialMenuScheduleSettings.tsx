@@ -136,7 +136,10 @@ export function SpecialMenuScheduleSettings({ menuId, published, onSaveState }: 
 
   const error = specialScheduleError(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved.config);
-  const usesAlternative = draft.menu_off === "alternative" || draft.page_off === "alternative";
+  // COMPLETO only applies once the menu is over: before menu_from the page
+  // shows the alternative content, or redirects without one.
+  const needsAlternative = draft.menu_off === "alternative" || draft.page_off === "alternative";
+  const usesAlternative = needsAlternative || (draft.menu_off === "full" && Boolean(draft.menu_from));
 
   return (
     <div className="flex flex-col gap-5" data-testid="special-schedule-settings" data-coordination-id="special_menu_schedule_v1">
@@ -188,16 +191,26 @@ export function SpecialMenuScheduleSettings({ menuId, published, onSaveState }: 
       <p className="bo-mutedText m-0" data-testid="special-schedule-dates-help">Los dos días están incluidos y el cambio es a medianoche, hora de Madrid. La web cambia sola: no hace falta desplegar.</p>
 
       <div className="bo-field bo-field--full" data-testid="special-schedule-menu-off">
-        <div className="bo-label" data-testid="special-schedule-menu-off-label">Con la página activa y el menú fuera de fechas</div>
-        <Select className="bo-menuSettingSelect" value={draft.menu_off} options={MENU_OFF_OPTIONS} onChange={(value) => patch({ menu_off: value as SpecialMenuScheduleConfig["menu_off"] })} size="sm" ariaLabel="Qué mostrar con el menú fuera de fechas" disabled={busy} data-testid="special-schedule-menu-off-select" />
+        <div className="bo-label" data-testid="special-schedule-menu-off-label">Cuando el menú termina</div>
+        <Select className="bo-menuSettingSelect" value={draft.menu_off} options={MENU_OFF_OPTIONS} onChange={(value) => patch({ menu_off: value as SpecialMenuScheduleConfig["menu_off"] })} size="sm" ariaLabel="Qué mostrar cuando el menú termina" disabled={busy} data-testid="special-schedule-menu-off-select" />
+        <p className="bo-mutedText mb-0 mt-1" data-testid="special-schedule-menu-off-help">
+          {draft.menu_off === "full"
+            ? "Antes de que empiece no sale COMPLETO: se ve el contenido alternativo si tiene título y texto; si no, redirige a los menús."
+            : "También se aplica antes de que empiece el menú."}
+        </p>
       </div>
       <div className="bo-field bo-field--full" data-testid="special-schedule-page-off">
         <div className="bo-label" data-testid="special-schedule-page-off-label">Fuera de las fechas de la página</div>
         <Select className="bo-menuSettingSelect" value={draft.page_off} options={PAGE_OFF_OPTIONS} onChange={(value) => patch({ page_off: value as SpecialMenuScheduleConfig["page_off"] })} size="sm" ariaLabel="Qué mostrar fuera de las fechas de la página" disabled={busy} data-testid="special-schedule-page-off-select" />
+        {!draft.page_from && !draft.page_until ? (
+          <p className="bo-mutedText mb-0 mt-1" data-testid="special-schedule-page-off-unused">La página no tiene fechas: está siempre activa y esta opción solo se usa si desactivas el menú o su página.</p>
+        ) : null}
+        <p className="bo-mutedText mb-0 mt-1" data-testid="special-schedule-seo-help">Para conservar la posición en Google conviene el contenido alternativo. Retirar elimina la página del buscador.</p>
       </div>
 
       {usesAlternative ? (
         <div className="flex flex-col gap-3" data-testid="special-schedule-alternative">
+          {!needsAlternative ? <p className="bo-mutedText m-0" data-testid="special-schedule-alternative-help">Contenido alternativo para antes de que empiece el menú (opcional).</p> : null}
           {TEXTS.map((field) => (
             <div key={field.key} className="bo-field bo-field--full" data-testid={`special-schedule-field-${field.key}`}>
               <label className="bo-label" htmlFor={`special-schedule-${field.key}`} data-testid={`special-schedule-label-${field.key}`}>{field.label}</label>
@@ -225,6 +238,9 @@ export function SpecialMenuScheduleSettings({ menuId, published, onSaveState }: 
         <button type="button" className="bo-btn bo-btn--primary" disabled={busy || !dirty || Boolean(error)} onClick={() => void save()} data-testid="special-schedule-save">
           <CalendarRange size={15} data-testid="special-schedule-save-icon" /> {busy ? "Guardando…" : "Guardar fechas"}
         </button>
+        <span role="status" data-testid="special-schedule-dirty">
+          {dirty ? <StatusBadge variant="warning" data-testid="special-schedule-dirty-badge">Cambios sin guardar</StatusBadge> : null}
+        </span>
       </div>
     </div>
   );
